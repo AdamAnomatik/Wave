@@ -32,4 +32,4 @@ On Windows with the .NET 10 SDK, run the following command from the project dire
 dotnet publish Wave.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist/win-x64
 ```
 
-[EmDiSoftware website](https://adamanomatik.github.io/)
+[Wave on the EmDiSoftware website](https://adamanomatik.github.io/wave/)

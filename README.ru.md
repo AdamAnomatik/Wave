@@ -32,4 +32,4 @@ Wave — небольшой виджет для рабочего стола Wind
 dotnet publish Wave.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist/win-x64
 ```
 
-[Сайт EmDiSoftware](https://adamanomatik.github.io/)
+[Wave на сайте EmDiSoftware](https://adamanomatik.github.io/wave/)
