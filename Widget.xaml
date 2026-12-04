@@ -8,13 +8,13 @@
   <Grid>
    <Grid x:Name="Mini" Visibility="Collapsed" Margin="8,4">
     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="32"/></Grid.ColumnDefinitions>
-    <Button x:Name="MiniOpen" AutomationProperties.Name="Развернуть виджет" ToolTip="Развернуть виджет" Click="ToggleCompact" Padding="5,2">
+    <Button x:Name="MiniOpen" AutomationProperties.Name="{v:Tr 'Развернуть виджет','Expand widget'}" ToolTip="{v:Tr 'Развернуть виджет','Expand widget'}" Click="ToggleCompact" Padding="5,2">
      <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="36"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
       <Border Width="30" Height="30" Background="{DynamicResource AccentSoft}" CornerRadius="10"><v:Mark Symbol="wave" Width="18" Height="18" Ink="{DynamicResource Accent}"/></Border>
-      <StackPanel Grid.Column="1" Margin="7,0,0,1"><TextBlock Text="Вывод звука" FontSize="10" Foreground="{StaticResource MutedInk}"/><TextBlock x:Name="MiniName" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="Загрузка…"/></StackPanel>
+      <StackPanel Grid.Column="1" Margin="7,0,0,1"><TextBlock Text="{v:Tr 'Вывод звука','Audio output'}" FontSize="10" Foreground="{StaticResource MutedInk}"/><TextBlock x:Name="MiniName" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" Text="{v:Tr 'Загрузка…','Loading…'}"/></StackPanel>
      </Grid>
     </Button>
-    <Button Grid.Column="1" Width="30" Height="32" Click="OpenMenu" AutomationProperties.Name="Меню" ToolTip="Меню"><v:Mark Symbol="more" Width="17" Height="17" Ink="{DynamicResource MutedInk}"/></Button>
+    <Button Grid.Column="1" Width="30" Height="32" Click="OpenMenu" AutomationProperties.Name="{v:Tr 'Меню','Menu'}" ToolTip="{v:Tr 'Меню','Menu'}"><v:Mark Symbol="more" Width="17" Height="17" Ink="{DynamicResource MutedInk}"/></Button>
    </Grid>
    <ScrollViewer x:Name="FullScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
    <StackPanel x:Name="Full" Margin="13,10,13,13">
@@ -22,13 +22,13 @@
      <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition/><ColumnDefinition Width="32"/><ColumnDefinition Width="32"/></Grid.ColumnDefinitions>
      <Border Width="27" Height="27" CornerRadius="9" Background="{DynamicResource AccentSoft}"><v:Mark Symbol="wave" Width="16" Height="16" Ink="{DynamicResource Accent}"/></Border>
      <TextBlock Text="Wave" Grid.Column="1" FontSize="20" FontWeight="DemiBold" Margin="7,-2,0,0"/>
-     <Button x:Name="CollapseButton" Grid.Column="2" Width="29" Height="29" Click="ToggleCompact" AutomationProperties.Name="Свернуть в полоску" ToolTip="Свернуть в полоску"><v:Mark Symbol="minus" Width="14" Height="14" Ink="{DynamicResource MutedInk}"/></Button>
-     <Button x:Name="MenuButton" Grid.Column="3" Width="29" Height="29" Click="OpenMenu" ToolTip="Меню" AutomationProperties.Name="Меню"><v:Mark Symbol="more" Width="17" Height="17" Ink="{DynamicResource MutedInk}"/></Button>
+     <Button x:Name="CollapseButton" Grid.Column="2" Width="29" Height="29" Click="ToggleCompact" AutomationProperties.Name="{v:Tr 'Свернуть в полоску','Switch to compact mode'}" ToolTip="{v:Tr 'Свернуть в полоску','Switch to compact mode'}"><v:Mark Symbol="minus" Width="14" Height="14" Ink="{DynamicResource MutedInk}"/></Button>
+     <Button x:Name="MenuButton" Grid.Column="3" Width="29" Height="29" Click="OpenMenu" ToolTip="{v:Tr 'Меню','Menu'}" AutomationProperties.Name="{v:Tr 'Меню','Menu'}"><v:Mark Symbol="more" Width="17" Height="17" Ink="{DynamicResource MutedInk}"/></Button>
     </Grid>
     <Border CornerRadius="11" Background="{DynamicResource ControlSurface}" Padding="3" Margin="0,9,0,10">
      <UniformGrid Rows="1">
-      <Button x:Name="SoundTab" AutomationProperties.Name="Звук" Click="ShowSound" Height="29">
-       <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"><v:Mark Symbol="volume" Width="15" Height="15" Ink="{DynamicResource MutedInk}"/><TextBlock Text="Звук" FontSize="12" FontWeight="SemiBold" Margin="6,-1,0,0"/></StackPanel>
+      <Button x:Name="SoundTab" AutomationProperties.Name="{v:Tr 'Звук','Sound'}" Click="ShowSound" Height="29">
+       <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"><v:Mark Symbol="volume" Width="15" Height="15" Ink="{DynamicResource MutedInk}"/><TextBlock Text="{v:Tr 'Звук','Sound'}" FontSize="12" FontWeight="SemiBold" Margin="6,-1,0,0"/></StackPanel>
       </Button>
       <Button x:Name="BluetoothTab" AutomationProperties.Name="Bluetooth" Click="ShowBt" Height="29">
        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"><v:Mark Symbol="bluetooth" Width="14" Height="14" Ink="{DynamicResource MutedInk}"/><TextBlock Text="Bluetooth" FontSize="12" FontWeight="SemiBold" Margin="6,-1,0,0"/></StackPanel>
@@ -40,36 +40,36 @@
      <StackPanel VerticalAlignment="Center" Margin="15,0,0,1" HorizontalAlignment="Left" MaxWidth="214">
       <StackPanel Orientation="Horizontal" Margin="0,0,0,5">
        <v:Mark x:Name="HeroIcon" Symbol="volume" Width="14" Height="14" Ink="{DynamicResource HeroHint}"/>
-       <TextBlock x:Name="HeroCaption" Text="Вывод звука" Foreground="{DynamicResource HeroHint}" FontSize="11" FontWeight="SemiBold" Margin="6,0,0,0"/>
+       <TextBlock x:Name="HeroCaption" Text="{v:Tr 'Вывод звука','Audio output'}" Foreground="{DynamicResource HeroHint}" FontSize="11" FontWeight="SemiBold" Margin="6,0,0,0"/>
       </StackPanel>
-      <TextBlock x:Name="HeroName" Text="Загрузка…" Foreground="White" FontSize="23" FontWeight="SemiBold" LineHeight="27" TextTrimming="CharacterEllipsis"/>
+      <TextBlock x:Name="HeroName" Text="{v:Tr 'Загрузка…','Loading…'}" Foreground="White" FontSize="23" FontWeight="SemiBold" LineHeight="27" TextTrimming="CharacterEllipsis"/>
       <TextBlock x:Name="HeroSub" Foreground="{DynamicResource HeroHint}" Margin="0,2,0,0" FontSize="11.5" TextTrimming="CharacterEllipsis"/>
      </StackPanel>
     </Grid>
     <StackPanel x:Name="SoundPane">
      <Grid Margin="0,6,0,4" Height="37"><Grid.ColumnDefinitions><ColumnDefinition Width="32"/><ColumnDefinition/><ColumnDefinition Width="42"/></Grid.ColumnDefinitions>
-      <Button x:Name="MuteButton" Click="MuteClick" AutomationProperties.Name="Выключить звук" ToolTip="Выключить звук" Width="30" Height="30"><v:Mark x:Name="VolumeMark" Symbol="volume" Width="17" Height="17" Ink="{DynamicResource MutedInk}"/></Button>
-      <Slider x:Name="VolumeSlider" Grid.Column="1" Margin="3,0,2,0" VerticalAlignment="Center" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" LargeChange="10" SmallChange="1" ValueChanged="VolumeChanged" AutomationProperties.Name="Громкость"/>
+      <Button x:Name="MuteButton" Click="MuteClick" AutomationProperties.Name="{v:Tr 'Выключить звук','Mute'}" ToolTip="{v:Tr 'Выключить звук','Mute'}" Width="30" Height="30"><v:Mark x:Name="VolumeMark" Symbol="volume" Width="17" Height="17" Ink="{DynamicResource MutedInk}"/></Button>
+      <Slider x:Name="VolumeSlider" Grid.Column="1" Margin="3,0,2,0" VerticalAlignment="Center" Minimum="0" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" LargeChange="10" SmallChange="1" ValueChanged="VolumeChanged" AutomationProperties.Name="{v:Tr 'Громкость','Volume'}"/>
       <TextBlock x:Name="VolumeLabel" Text="—" Grid.Column="2" FontSize="12" HorizontalAlignment="Right" FontWeight="SemiBold" Margin="0,0,3,0"/>
      </Grid>
      <Border Height="1" Background="{DynamicResource TrackSurface}" Margin="3,0"/>
-     <Grid Height="37" Margin="3,0,0,0"><TextBlock Text="Устройства вывода" FontWeight="SemiBold" FontSize="14"/><Button Width="28" Height="28" HorizontalAlignment="Right" Click="RefreshClick" ToolTip="Обновить список" AutomationProperties.Name="Обновить список"><v:Mark Symbol="refresh" Width="14" Height="14" Ink="{DynamicResource MutedInk}"/></Button></Grid>
+     <Grid Height="37" Margin="3,0,0,0"><TextBlock Text="{v:Tr 'Устройства вывода','Output devices'}" FontWeight="SemiBold" FontSize="14"/><Button Width="28" Height="28" HorizontalAlignment="Right" Click="RefreshClick" ToolTip="{v:Tr 'Обновить список','Refresh list'}" AutomationProperties.Name="{v:Tr 'Обновить список','Refresh list'}"><v:Mark Symbol="refresh" Width="14" Height="14" Ink="{DynamicResource MutedInk}"/></Button></Grid>
      <ScrollViewer x:Name="AudioScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="160">
       <StackPanel x:Name="AudioRows"/>
      </ScrollViewer>
     </StackPanel>
     <StackPanel x:Name="BtPane" Visibility="Collapsed">
-     <Grid Margin="3,6,0,0" Height="36"><TextBlock x:Name="BtListTitle" Text="Мои устройства" FontWeight="SemiBold" FontSize="14"/><Button x:Name="RefreshBt" Width="28" Height="28" HorizontalAlignment="Right" Click="RefreshClick" ToolTip="Обновить список" AutomationProperties.Name="Обновить список"><v:Mark Symbol="refresh" Width="14" Height="14" Ink="{DynamicResource MutedInk}"/></Button></Grid>
+     <Grid Margin="3,6,0,0" Height="36"><TextBlock x:Name="BtListTitle" Text="{v:Tr 'Мои устройства','My devices'}" FontWeight="SemiBold" FontSize="14"/><Button x:Name="RefreshBt" Width="28" Height="28" HorizontalAlignment="Right" Click="RefreshClick" ToolTip="{v:Tr 'Обновить список','Refresh list'}" AutomationProperties.Name="{v:Tr 'Обновить список','Refresh list'}"><v:Mark Symbol="refresh" Width="14" Height="14" Ink="{DynamicResource MutedInk}"/></Button></Grid>
      <ScrollViewer x:Name="BtScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" MaxHeight="180">
       <StackPanel x:Name="BtRows"/>
      </ScrollViewer>
      <Button x:Name="FindButton" Height="35" Margin="0,8,0,0" Background="{DynamicResource AccentSoft}" Click="SearchClick">
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"><v:Mark x:Name="FindIcon" Symbol="plus" Width="14" Height="14" Ink="{DynamicResource Accent}"/><TextBlock x:Name="FindLabel" Text="Новое устройство" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" FontSize="12" Margin="7,0,0,0"/></StackPanel>
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center"><v:Mark x:Name="FindIcon" Symbol="plus" Width="14" Height="14" Ink="{DynamicResource Accent}"/><TextBlock x:Name="FindLabel" Text="{v:Tr 'Новое устройство','Add device'}" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" FontSize="12" Margin="7,0,0,0"/></StackPanel>
      </Button>
     </StackPanel>
     <Border x:Name="Notice" Background="{DynamicResource ControlSurface}" CornerRadius="9" Padding="10,7" Margin="0,7,0,0" Visibility="Collapsed">
      <StackPanel><TextBlock x:Name="NoticeText" FontSize="11.5" TextWrapping="Wrap" Foreground="{DynamicResource MutedInk}" AutomationProperties.LiveSetting="Polite"/>
-      <Button x:Name="SettingsLink" Visibility="Collapsed" Click="OpenSystem" HorizontalAlignment="Left" Margin="-3,3,0,0" Padding="3,3" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" FontSize="12" Content="Открыть параметры Windows"/>
+      <Button x:Name="SettingsLink" Visibility="Collapsed" Click="OpenSystem" HorizontalAlignment="Left" Margin="-3,3,0,0" Padding="3,3" Foreground="{DynamicResource Accent}" FontWeight="SemiBold" FontSize="12" Content="{v:Tr 'Открыть параметры Windows','Open Windows settings'}"/>
      </StackPanel>
     </Border>
    </StackPanel>

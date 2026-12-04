@@ -5,7 +5,10 @@ using System.Runtime.InteropServices;
 
 namespace Wave;
 
-internal sealed record AudioOutput(string Id, string Name, string Kind, bool IsDefault);
+internal sealed record AudioOutput(string Id, string Name, string Kind, bool IsDefault)
+{
+    public string DisplayName => string.IsNullOrWhiteSpace(Name) ? L.T("Устройство вывода", "Output device") : Name;
+}
 internal sealed record AudioSnapshot(IReadOnlyList<AudioOutput> Outputs, int Volume, bool Muted);
 
 internal static class AudioService
@@ -47,7 +50,7 @@ internal static class AudioService
                     volume = Math.Clamp((int)Math.Round(control.Value.GetMasterVolumeLevelScalar() * 100), 0, 100);
                     muted = control.Value.GetMute();
                 }
-                outputs.Add(new(id, string.IsNullOrWhiteSpace(name) ? "Устройство вывода" : name, kind, selected));
+                outputs.Add(new(id, name ?? "", kind, selected));
             }
             catch (Exception ex) when (ex.HResult is NotFound or DeviceInvalidated)
             {
@@ -63,7 +66,7 @@ internal static class AudioService
         using var enumerator = CreateEnumerator();
         using var device = Own(enumerator.Value.GetDevice(id));
         if (device.Value.GetState() != Active)
-            throw new InvalidOperationException("Устройство вывода уже отключено.");
+            throw new InvalidOperationException(L.T("Устройство вывода уже отключено.", "The output device is no longer connected."));
 
         string? oldConsole = DefaultId(enumerator.Value, ConsoleRole);
         string? oldMedia = DefaultId(enumerator.Value, MultimediaRole);

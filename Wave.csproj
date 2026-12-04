@@ -9,9 +9,9 @@
     <Product>Wave</Product>
     <Company>EmDiSoftware</Company>
     <Authors>EmDiSoftware</Authors>
-    <Version>1.1.0</Version>
+    <Version>1.2.0</Version>
     <PackageProjectUrl>https://adamanomatik.github.io/</PackageProjectUrl>
-    <Description>Панель звука и Bluetooth</Description>
+    <Description>Desktop audio and Bluetooth widget for Windows</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>Wave</AssemblyName>
   </PropertyGroup>

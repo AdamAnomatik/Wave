@@ -19,6 +19,7 @@ internal sealed class Preferences
     public const int MaxTransparency = 85;
     public string ColorHex { get; set; } = DefaultColor;
     public int Transparency { get; set; }
+    public string Language { get; set; } = "system";
     private static string PathFor(string app) => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), app, "settings.json");
     private static string FileName => PathFor("Wave");
 
@@ -31,6 +32,7 @@ internal sealed class Preferences
             var prefs = JsonSerializer.Deserialize<Preferences>(data) ?? new();
             if (prefs.ColorHex == null || !Regex.IsMatch(prefs.ColorHex, @"\A#[0-9a-fA-F]{6}\z")) prefs.ColorHex = DefaultColor;
             prefs.Transparency = Math.Clamp(prefs.Transparency, 0, MaxTransparency);
+            prefs.Language = L.Normalize(prefs.Language);
             if (migrate) prefs.Save();
             return prefs;
         }

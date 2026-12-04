@@ -14,10 +14,16 @@ namespace Wave;
 internal enum BluetoothRadioStatus { On, Off, Unavailable, Unknown }
 
 internal sealed record BluetoothAccessory(
-    string Id, string Name, string Kind, bool IsPaired, bool IsConnected, Guid? ContainerId);
+    string Id, string Name, string Kind, bool IsPaired, bool IsConnected, Guid? ContainerId)
+{
+    public string DisplayName => string.IsNullOrWhiteSpace(Name) ? L.T("Устройство Bluetooth", "Bluetooth device") : Name;
+}
 
 internal sealed record BluetoothSnapshot(BluetoothRadioStatus Radio, IReadOnlyList<BluetoothAccessory> Devices);
-internal sealed record BluetoothActionResult(string Message, bool OpenSettings = false);
+internal sealed record BluetoothActionResult(string Russian, string English, bool OpenSettings = false)
+{
+    public string Message => L.T(Russian, English);
+}
 
 internal static class BluetoothService
 {
@@ -29,6 +35,11 @@ internal static class BluetoothService
     private const string Connectable = "System.Devices.Aep.Bluetooth.Le.IsConnectable";
     private const DeviceInformationKind Endpoint = DeviceInformationKind.AssociationEndpoint;
     private static readonly string[] Properties = [Container, Connected, Category, MajorClass, MinorClass, Connectable];
+
+    private sealed class DiscoveryException(string russian, string english) : InvalidOperationException
+    {
+        public override string Message => L.T(russian, english);
+    }
 
     public static async Task<BluetoothSnapshot> ReadAsync(CancellationToken ct = default)
     {
@@ -66,9 +77,9 @@ internal static class BluetoothService
         ct.ThrowIfCancellationRequested();
         var radio = await GetRadioAsync(ct);
         if (radio == BluetoothRadioStatus.Off)
-            throw new InvalidOperationException("Включите Bluetooth в параметрах Windows.");
+            throw new DiscoveryException("Включите Bluetooth в параметрах Windows.", "Turn on Bluetooth in Windows Settings.");
         if (radio == BluetoothRadioStatus.Unavailable)
-            throw new InvalidOperationException("Windows не видит Bluetooth-адаптер.");
+            throw new DiscoveryException("Windows не видит Bluetooth-адаптер.", "Windows couldn’t find a Bluetooth adapter.");
 
         var watchers = new[]
         {
@@ -108,7 +119,8 @@ internal static class BluetoothService
         void Stopped(DeviceWatcher watcher, object _)
         {
             if (watcher.Status == DeviceWatcherStatus.Aborted)
-                failure.TrySetException(new InvalidOperationException("Windows остановила поиск Bluetooth. Попробуйте ещё раз."));
+                failure.TrySetException(new DiscoveryException("Windows остановила поиск устройств. Попробуйте ещё раз.",
+                    "Windows stopped looking for devices. Try again."));
         }
 
         try
@@ -150,28 +162,28 @@ internal static class BluetoothService
         try
         {
             var radio = await GetRadioAsync(default);
-            if (radio == BluetoothRadioStatus.Off) return new("Включите Bluetooth в Windows.", true);
-            if (radio == BluetoothRadioStatus.Unavailable) return new("Bluetooth-адаптер недоступен.", true);
+            if (radio == BluetoothRadioStatus.Off) return new("Включите Bluetooth в параметрах Windows.", "Turn on Bluetooth in Windows Settings.", true);
+            if (radio == BluetoothRadioStatus.Unavailable) return new("Bluetooth-адаптер недоступен.", "The Bluetooth adapter is unavailable.", true);
 
             var endpoint = await DeviceInformation.CreateFromIdAsync(device.Id, Properties, Endpoint);
-            if (endpoint == null) return new("Устройство больше не доступно. Повторите поиск.");
+            if (endpoint == null) return new("Устройство больше недоступно. Повторите поиск.", "The device is no longer available. Scan again.");
             if (!endpoint.Pairing.IsPaired)
             {
-                if (device.IsPaired) return new("Сопряжение удалено. Найдите устройство ещё раз.");
-                if (!endpoint.Pairing.CanPair) return new("Откройте параметры Windows для сопряжения.", true);
+                if (device.IsPaired) return new("Сопряжение удалено. Найдите устройство ещё раз.", "This device is no longer paired. Scan again to pair it.");
+                if (!endpoint.Pairing.CanPair) return new("Откройте параметры Windows для сопряжения.", "Open Windows Settings to pair this device.", true);
                 var result = await endpoint.Pairing.PairAsync();
                 return result.Status switch
                 {
-                    DevicePairingResultStatus.Paired or DevicePairingResultStatus.AlreadyPaired => new("Сопряжение установлено."),
-                    DevicePairingResultStatus.PairingCanceled or DevicePairingResultStatus.RejectedByHandler => new("Сопряжение отменено."),
+                    DevicePairingResultStatus.Paired or DevicePairingResultStatus.AlreadyPaired => new("Устройство сопряжено.", "Device paired."),
+                    DevicePairingResultStatus.PairingCanceled or DevicePairingResultStatus.RejectedByHandler => new("Сопряжение отменено.", "Pairing canceled."),
                     DevicePairingResultStatus.NotReadyToPair or DevicePairingResultStatus.ConnectionRejected =>
-                        new("Включите режим сопряжения на устройстве и повторите поиск.", true),
-                    DevicePairingResultStatus.AuthenticationTimeout => new("Время подтверждения истекло. Повторите сопряжение."),
-                    DevicePairingResultStatus.AuthenticationFailure => new("Windows не смогла подтвердить сопряжение.", true),
-                    _ => new($"Сопряжение не удалось ({result.Status}).", true)
+                        new("Включите режим сопряжения на устройстве и повторите поиск.", "Put the device in pairing mode and scan again.", true),
+                    DevicePairingResultStatus.AuthenticationTimeout => new("Время подтверждения истекло. Повторите сопряжение.", "Pairing timed out. Try pairing again."),
+                    DevicePairingResultStatus.AuthenticationFailure => new("Windows не смогла подтвердить сопряжение.", "Windows couldn’t verify the device.", true),
+                    _ => new($"Не удалось создать пару. Код Windows {(int)result.Status}.", $"Pairing failed. Windows error {(int)result.Status}.", true)
                 };
             }
-            if (Property(endpoint, Connected) is true) return new("Устройство подключено.");
+            if (Property(endpoint, Connected) is true) return new("Устройство подключено.", "Device connected.");
 
             if (device.ContainerId is Guid id && await Task.Run(() => AudioService.ReconnectBluetooth(id)))
             {
@@ -179,16 +191,16 @@ internal static class BluetoothService
                 {
                     await Task.Delay(750);
                     var current = await DeviceInformation.CreateFromIdAsync(device.Id, [Connected], Endpoint);
-                    if (current != null && Property(current, Connected) is true) return new("Устройство подключено.");
+                    if (current != null && Property(current, Connected) is true) return new("Устройство подключено.", "Device connected.");
                 }
-                return new("Устройство пока не ответило. Проверьте, что оно включено.", true);
+                return new("Устройство пока не ответило. Проверьте, что оно включено.", "The device hasn’t responded. Make sure it’s on.", true);
             }
-            return new("Продолжите подключение в параметрах Windows.", true);
+            return new("Продолжите подключение в параметрах Windows.", "Open Windows Settings to finish connecting.", true);
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or COMException or InvalidOperationException
             or ArgumentException or System.IO.IOException or System.ComponentModel.Win32Exception)
         {
-            return new($"Windows не завершила подключение (0x{ex.HResult:X8}).", true);
+            return new($"Windows не удалось подключить устройство (0x{ex.HResult:X8}).", $"Windows couldn’t connect to the device (0x{ex.HResult:X8}).", true);
         }
     }
 
@@ -200,7 +212,7 @@ internal static class BluetoothService
         {
             var container = Property(device, Container);
             Guid? id = Guid.TryParse(container?.ToString(), out var parsed) && parsed != Guid.Empty ? parsed : null;
-            return new BluetoothAccessory(device.Id, string.IsNullOrWhiteSpace(device.Name) ? "Устройство Bluetooth" : device.Name,
+            return new BluetoothAccessory(device.Id, device.Name,
                 KindOf(device), device.Pairing.IsPaired, Property(device, Connected) is true, id);
         })
         .GroupBy(device => device.ContainerId?.ToString() ?? device.Id, StringComparer.OrdinalIgnoreCase)

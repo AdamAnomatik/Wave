@@ -1,21 +1,35 @@
 # Wave
 
-Компактный виджет EmDiSoftware для Windows 10 (сборка 19041 и новее) и Windows 11 x64. Запустите `dist/win-x64/Wave.exe`. Для готового EXE установка .NET не требуется.
+[![Latest release](https://img.shields.io/github/v/release/AdamAnomatik/Wave?label=Latest%20release)](https://github.com/AdamAnomatik/Wave/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/AdamAnomatik/Wave/total?label=Downloads)](https://github.com/AdamAnomatik/Wave/releases)
+[![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4)](https://github.com/AdamAnomatik/Wave/releases/tag/v1.2.0)
 
-На вкладке **Звук** нажмите на нужный выход. Ползунок меняет его громкость, кнопка слева выключает и включает звук. Переключение меняет системный и мультимедийный выходы по умолчанию. Приложения с собственным выбранным устройством используют свои настройки.
+**English** · [Русский](README.ru.md)
 
-На вкладке **Bluetooth** нажмите на ранее сопряжённые наушники или колонку для подключения. Для нового аксессуара включите на нём режим сопряжения и нажмите **Новое устройство**. При необходимости Windows покажет запрос подтверждения. Подключение отдельных аксессуаров зависит от их драйвера. Для устройств, которыми управляет Windows, виджет предлагает перейти в системные параметры.
+Wave is a small desktop widget for switching between headphones, speakers and monitors. It puts the Windows volume control and your Bluetooth accessories in one panel.
 
-Перетаскивайте виджет за заголовок. Кнопка с минусом сворачивает его в полоску с названием выхода. Нажмите на полоску, чтобы развернуть панель. В меню **•••** доступны закрепление поверх окон, скрытие в трей и выход. Повторный запуск EXE или щелчок по значку в трее открывает существующий экземпляр.
+[**Download Wave.exe · v1.2.0**](https://github.com/AdamAnomatik/Wave/releases/download/v1.2.0/Wave.exe)
 
-В меню **••• → Оформление** выберите готовый или произвольный цвет и установите прозрачность от 0 до 85 %. Обе настройки сразу применяются к виджету и сохраняются в `%LOCALAPPDATA%/Wave/settings.json`. При первом запуске Wave переносит положение и режим панели из настроек «Волны».
+For Windows 11 x64 or Windows 10 x64 (build 19041 or later). Save the EXE wherever you want to keep it and double-click to run. The .NET runtime is included. [SHA-256 checksum](https://github.com/AdamAnomatik/Wave/releases/download/v1.2.0/Wave.exe.sha256)
 
-В разделе **••• → О программе** показаны версия текущей сборки, разработчик и ссылка на [сайт EmDiSoftware](https://adamanomatik.github.io/). Оба раздела также доступны через контекстное меню значка в трее.
+![Wave desktop widget in English](Assets/wave-en.png)
 
-## Сборка
+## Everyday controls
 
-На Windows с .NET 10 SDK выполните:
+- **Sound.** Click an output to make it the default for Windows sounds and media. Use the slider for volume or click the speaker icon to mute. Apps with their own output setting keep using that device.
+- **Bluetooth.** Click a paired headset or speaker to reconnect. For a new accessory, put it in pairing mode and click **Add a device**. Windows may ask you to confirm. If an accessory needs its own Windows controls, Wave offers a shortcut to Bluetooth settings.
+- **Keep it handy.** Drag the title to move the widget. Click the minus button to fold it into a strip showing the current output. Click the strip to expand it. The **•••** menu lets you keep Wave on top or hide it in the tray. Click the tray icon to bring it back.
+
+## Appearance and language
+
+In **••• → Appearance**, pick a preset or a custom color and set transparency from 0% (opaque) to 85%. In the same panel, use **Language** to follow Windows or choose English or Русский. Wave saves your preferences in `%LOCALAPPDATA%\Wave\settings.json`.
+
+## Build
+
+On Windows with the .NET 10 SDK, run the following command from the project directory. It creates `dist/win-x64/Wave.exe`.
 
 ```powershell
 dotnet publish Wave.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist/win-x64
 ```
+
+[EmDiSoftware website](https://adamanomatik.github.io/)

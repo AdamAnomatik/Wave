@@ -30,7 +30,7 @@ public partial class Widget : Window
     private IReadOnlyList<BluetoothAccessory> _discovered = [];
     private AudioOutput? Current => _audio?.Outputs.FirstOrDefault(x => x.IsDefault);
     private bool _btTab, _compact, _readingAudio, _readingBt, _syncVolume, _choosing, _search, _btAction, _closing;
-    private bool _audioDirty;
+    private bool _audioDirty, _audioFailed;
     private int _revision;
     private string? _volumeId;
     private int _targetVolume;
@@ -39,6 +39,7 @@ public partial class Widget : Window
 
     public Widget()
     {
+        L.Use(_prefs.Language);
         InitializeComponent();
         ApplyWidgetColor(_prefs.ColorHex);
         Opacity = 1 - _prefs.Transparency / 100d;
@@ -105,18 +106,37 @@ public partial class Widget : Window
 
     private void CreateTray()
     {
-        var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add("Открыть Wave", null, (_, _) => Reveal());
-        menu.Items.Add("Оформление", null, (_, _) => OpenPanel(false));
-        menu.Items.Add("О программе", null, (_, _) => OpenPanel(true));
-        menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add("Выход", null, (_, _) => Close());
+        if (_tray != null) return;
         _tray = new Forms.NotifyIcon {
-            Text = "Wave · Звук и Bluetooth",
-            Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? (System.Drawing.Icon)System.Drawing.SystemIcons.Application.Clone(),
-            ContextMenuStrip = menu, Visible = true
+            Icon = System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!) ?? (System.Drawing.Icon)System.Drawing.SystemIcons.Application.Clone()
         };
+        RefreshTrayLanguage();
         _tray.MouseClick += (_, e) => { if (e.Button == Forms.MouseButtons.Left) Reveal(); };
+        _tray.Visible = true;
+    }
+
+    private void RefreshTrayLanguage()
+    {
+        if (_tray == null) return;
+        var oldMenu = _tray.ContextMenuStrip;
+        var menu = new Forms.ContextMenuStrip();
+        menu.Items.Add(L.T("Открыть Wave", "Open Wave"), null, (_, _) => Reveal());
+        menu.Items.Add(L.T("Оформление", "Appearance"), null, (_, _) => OpenPanel(false));
+        menu.Items.Add(L.T("О программе", "About"), null, (_, _) => OpenPanel(true));
+        menu.Items.Add(new Forms.ToolStripSeparator());
+        menu.Items.Add(L.T("Выход", "Exit"), null, (_, _) => Close());
+        _tray.Text = L.T("Wave · Звук и Bluetooth", "Wave · Sound and Bluetooth");
+        _tray.ContextMenuStrip = menu;
+        oldMenu?.Dispose();
+    }
+
+    internal void RefreshWidgetLanguage()
+    {
+        _audioKey = _btKey = null;
+        RefreshNoticeLanguage();
+        RefreshTrayLanguage();
+        if (_btTab) PaintAudio(); // MiniName always follows the audio output.
+        UpdateModes();
     }
 
     public void Reveal()
@@ -171,16 +191,16 @@ public partial class Widget : Window
     private void OpenMenu(object sender, RoutedEventArgs e)
     {
         var menu = new ContextMenu { PlacementTarget = (Button)sender, Placement = PlacementMode.Bottom, FontFamily = FontFamily, FontSize = 13 };
-        menu.Items.Add(Menu("Поверх окон", () => { Topmost = !Topmost; Save(); }, Topmost));
-        menu.Items.Add(Menu("Скрыть в трей", () => { _panel?.Close(); Save(); Hide(); }));
+        menu.Items.Add(Menu(L.T("Поверх окон", "Always on top"), () => { Topmost = !Topmost; Save(); }, Topmost));
+        menu.Items.Add(Menu(L.T("Скрыть в трей", "Hide in system tray"), () => { _panel?.Close(); Save(); Hide(); }));
         menu.Items.Add(new Separator());
-        menu.Items.Add(Menu("Оформление", () => OpenPanel(false)));
-        menu.Items.Add(Menu("О программе", () => OpenPanel(true)));
+        menu.Items.Add(Menu(L.T("Оформление", "Appearance"), () => OpenPanel(false)));
+        menu.Items.Add(Menu(L.T("О программе", "About"), () => OpenPanel(true)));
         menu.Items.Add(new Separator());
-        menu.Items.Add(Menu("Параметры Bluetooth", () => LaunchSystem(true)));
-        menu.Items.Add(Menu("Параметры звука", () => LaunchSystem(false)));
+        menu.Items.Add(Menu(L.T("Параметры Bluetooth", "Bluetooth settings"), () => LaunchSystem(true)));
+        menu.Items.Add(Menu(L.T("Параметры звука", "Sound settings"), () => LaunchSystem(false)));
         menu.Items.Add(new Separator());
-        menu.Items.Add(Menu("Закрыть Wave", Close));
+        menu.Items.Add(Menu(L.T("Закрыть Wave", "Quit Wave"), Close));
         menu.IsOpen = true;
     }
 
@@ -189,7 +209,7 @@ public partial class Widget : Window
         if (!IsVisible) Show();
         if (_panel == null)
         {
-            var panel = new WavePanel(_prefs.ColorHex, _prefs.Transparency, ChangeAppearance)
+            var panel = new WavePanel(_prefs.ColorHex, _prefs.Transparency, ChangeAppearance, _prefs.Language, ChangeLanguage)
             {
                 Owner = this, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.Manual
             };
@@ -222,6 +242,14 @@ public partial class Widget : Window
         _appearanceSave.Start();
     }
 
+    private void ChangeLanguage(string language)
+    {
+        _prefs.Language = L.Normalize(language);
+        L.Use(_prefs.Language);
+        RefreshWidgetLanguage();
+        Save();
+    }
+
     private static MenuItem Menu(string label, Action click, bool? check = null)
     {
         var item = new MenuItem { Header = label, IsCheckable = check.HasValue, IsChecked = check == true };
@@ -252,8 +280,9 @@ public partial class Widget : Window
     {
         SoundTab.Background = _btTab ? Brushes.Transparent : Brushes.White;
         BluetoothTab.Background = _btTab ? Brushes.White : Brushes.Transparent;
-        AutomationProperties.SetItemStatus(SoundTab, _btTab ? "" : "Выбрано");
-        AutomationProperties.SetItemStatus(BluetoothTab, _btTab ? "Выбрано" : "");
+        string selected = L.T("Выбрано", "Selected");
+        AutomationProperties.SetItemStatus(SoundTab, _btTab ? "" : selected);
+        AutomationProperties.SetItemStatus(BluetoothTab, _btTab ? selected : "");
         SoundPane.Visibility = _btTab ? Visibility.Collapsed : Visibility.Visible;
         BtPane.Visibility = _btTab ? Visibility.Visible : Visibility.Collapsed;
         Artwork.Cool = _btTab;
@@ -286,6 +315,7 @@ public partial class Widget : Window
             if (revision == _revision && !_closing)
             {
                 _audio = snapshot;
+                _audioFailed = false;
                 PaintAudio();
             }
         }
@@ -294,26 +324,27 @@ public partial class Widget : Window
             if (!_btTab && !_closing)
             {
                 _audio = null;
-                PaintAudio(failed: true);
-                Report("Не удалось прочитать устройства звука.", ex);
+                _audioFailed = true;
+                PaintAudio();
+                Report("Не удалось прочитать устройства звука.", "Couldn’t load audio devices.", ex);
             }
         }
         finally { _readingAudio = false; }
         if (_audioDirty) { _audioDirty = false; await ReadAudio(); }
     }
 
-    private void PaintAudio(bool failed = false)
+    private void PaintAudio()
     {
         var current = Current;
-        var name = current == null ? (_audio == null && !failed ? "Загрузка…" : "Нет выхода", "") : AudioNames(current);
+        var name = current == null ? (_audio == null && !_audioFailed ? L.T("Загрузка…", "Loading…") : L.T("Нет выхода", "No output"), "") : AudioNames(current);
         var (headline, subtitle) = HeaderName(name);
         MiniName.Text = headline;
-        MiniName.ToolTip = current?.Name;
+        MiniName.ToolTip = current?.DisplayName;
         if (_btTab) return;
         HeroIcon.Symbol = current?.Kind switch { "headphones" => "headphones", _ => "volume" };
-        HeroCaption.Text = "Вывод звука";
+        HeroCaption.Text = L.T("Вывод звука", "Audio output");
         HeroName.Text = headline;
-        HeroName.ToolTip = current?.Name;
+        HeroName.ToolTip = current?.DisplayName;
         HeroSub.Text = subtitle;
         HeroSub.ToolTip = subtitle;
         HeroSub.Visibility = subtitle.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
@@ -327,11 +358,11 @@ public partial class Widget : Window
         }
         bool muted = _audio?.Muted == true;
         VolumeMark.Symbol = muted ? "mute" : "volume";
-        string muteLabel = muted ? "Включить звук" : "Выключить звук";
+        string muteLabel = muted ? L.T("Включить звук", "Unmute") : L.T("Выключить звук", "Mute");
         MuteButton.ToolTip = muteLabel;
         AutomationProperties.SetName(MuteButton, muteLabel);
         var outputs = _audio?.Outputs ?? [];
-        string key = string.Join("\n", outputs.Select(x => $"{x.Id}|{x.Name}|{x.Kind}|{x.IsDefault}")) + $"#{_audio == null}#{failed}";
+        string key = string.Join("\n", outputs.Select(x => $"{x.Id}|{x.Name}|{x.Kind}|{x.IsDefault}")) + $"#{_audio == null}#{_audioFailed}";
         if (key == _audioKey) return;
         _audioKey = key;
         Refill(AudioRows, () =>
@@ -340,11 +371,14 @@ public partial class Widget : Window
             {
                 var (title, detail) = AudioNames(output);
                 var row = Row(title, detail, output.Kind, output.IsDefault ? "selected" : "switch", output.Id);
-                row.ToolTip = output.IsDefault ? $"{output.Name} · Выбрано" : $"Переключить на {output.Name}";
+                row.ToolTip = output.IsDefault
+                    ? output.DisplayName + " · " + L.T("Выбрано", "Selected")
+                    : L.T($"Переключить на {output.DisplayName}", $"Switch to {output.DisplayName}");
                 row.Click += async (_, _) => await ChooseOutput(output);
                 AudioRows.Children.Add(row);
             }
-            if (outputs.Count == 0) Empty(AudioRows, failed ? "Обновите список устройств." : _audio == null ? "Чтение устройств…" : "Подключите наушники или колонки.");
+            if (outputs.Count == 0) Empty(AudioRows, _audioFailed ? L.T("Обновите список устройств.", "Refresh the device list.") :
+                _audio == null ? L.T("Чтение устройств…", "Loading devices…") : L.T("Подключите наушники или колонки.", "Connect headphones or speakers."));
         });
     }
 
@@ -365,7 +399,10 @@ public partial class Widget : Window
             if (output.Kind == "headphones" && !device.Contains("Audio", StringComparison.OrdinalIgnoreCase)) return (device, label);
             return (label, device);
         }
-        return (output.Name, output.Kind switch { "headphones" => "Наушники", "speaker" => "Акустика", "monitor" => "Монитор", _ => "" });
+        return (output.DisplayName, output.Kind switch {
+            "headphones" => L.T("Наушники", "Headphones"), "speaker" => L.T("Акустика", "Speakers"),
+            "monitor" => L.T("Монитор", "Monitor"), _ => ""
+        });
     }
 
     private async Task ChooseOutput(AudioOutput output)
@@ -377,7 +414,7 @@ public partial class Widget : Window
         AudioRows.IsEnabled = VolumeSlider.IsEnabled = MuteButton.IsEnabled = false;
         ClearNotice();
         try { await Task.Run(() => AudioService.Select(output.Id)); }
-        catch (Exception ex) { if (!_btTab) Report("Не удалось переключить выход.", ex); }
+        catch (Exception ex) { if (!_btTab) Report("Не удалось переключить выход.", "Couldn’t switch audio output.", ex); }
         finally { _choosing = false; AudioRows.IsEnabled = true; }
         await ReadAudio();
     }
@@ -404,7 +441,7 @@ public partial class Widget : Window
             AudioService.SetVolume(id, _targetVolume);
             if (_audio != null && Current?.Id == id) _audio = _audio with { Volume = _targetVolume };
         }
-        catch (Exception ex) { Report("Не удалось изменить громкость.", ex); _ = ReadAudio(); }
+        catch (Exception ex) { Report("Не удалось изменить громкость.", "Couldn’t change the volume.", ex); _ = ReadAudio(); }
     }
 
     private async void MuteClick(object sender, RoutedEventArgs e)
@@ -418,7 +455,7 @@ public partial class Widget : Window
             _audio = _audio with { Muted = !_audio.Muted };
             PaintAudio();
         }
-        catch (Exception ex) { Report("Не удалось изменить режим звука.", ex); }
+        catch (Exception ex) { Report("Не удалось изменить режим звука.", "Couldn’t change the mute setting.", ex); }
         await ReadAudio();
     }
 }

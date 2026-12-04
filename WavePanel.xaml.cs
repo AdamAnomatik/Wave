@@ -17,48 +17,63 @@ namespace Wave;
 internal partial class WavePanel : Window
 {
     private const string DefaultColor = Preferences.DefaultColor;
-    private static readonly (string Name, string Hex)[] Palette =
+    private static readonly (string Ru, string En, string Hex)[] Palette =
     [
-        ("Коралловый", DefaultColor), ("Янтарный", "#B07927"), ("Зелёный", "#368365"),
-        ("Синий", "#426FB6"), ("Сиреневый", "#8963AC"), ("Графитовый", "#5B606C")
+        ("Коралловый", "Coral", DefaultColor), ("Янтарный", "Amber", "#B07927"), ("Зелёный", "Green", "#368365"),
+        ("Синий", "Blue", "#426FB6"), ("Сиреневый", "Lilac", "#8963AC"), ("Графитовый", "Graphite", "#5B606C")
     ];
 
     private readonly Action<string, int> _changed;
+    private readonly Action<string> _changeLanguage;
+    private readonly string _version;
+    private bool _ready;
     private string _colorHex;
     private int _transparency;
 
-    public WavePanel(string colorHex, int transparency, Action<string,int> changed)
+    public WavePanel(string colorHex, int transparency, Action<string,int> changed, string language, Action<string> changeLanguage)
     {
         _colorHex = colorHex is { Length: 7 } && colorHex[0] == '#' && colorHex.Skip(1).All(Uri.IsHexDigit)
             ? colorHex.ToUpperInvariant() : DefaultColor;
         _transparency = Math.Clamp(transparency, 0, Preferences.MaxTransparency);
         _changed = changed;
+        _changeLanguage = changeLanguage;
         InitializeComponent();
-        foreach (var color in Palette) AddSwatch(color.Name, color.Hex);
-        PaintControls();
+        LanguageChoice.SelectedValue = language;
+        foreach (var color in Palette) AddSwatch(color.Hex);
         var assembly = typeof(WavePanel).Assembly;
         string version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion
             ?? assembly.GetName().Version?.ToString(3) ?? "1.0.0";
-        VersionText.Text = $"Версия {version.Split('+')[0]}";
+        _version = version.Split('+')[0];
         CompanyText.Text = assembly.GetCustomAttribute<AssemblyCompanyAttribute>()?.Company ?? "EmDiSoftware";
+        _ready = true;
+        PaintControls();
         ShowPage(false);
     }
 
     public void ShowPage(bool about)
     {
-        Title = about ? "Wave — О программе" : "Wave — Оформление";
+        Title = "Wave — " + (about ? L.T("О программе","About") : L.T("Оформление","Appearance"));
+        VersionText.Text = $"{L.T("Версия","Version")} {_version}";
         AppearancePane.Visibility = about ? Visibility.Collapsed : Visibility.Visible;
         AboutPane.Visibility = about ? Visibility.Visible : Visibility.Collapsed;
         AppearanceTab.Background = about ? Brushes.Transparent : Brushes.White;
         AboutTab.Background = about ? Brushes.White : Brushes.Transparent;
-        AutomationProperties.SetItemStatus(AppearanceTab, about ? "" : "Выбрано");
-        AutomationProperties.SetItemStatus(AboutTab, about ? "Выбрано" : "");
+        AutomationProperties.SetItemStatus(AppearanceTab, about ? "" : L.T("Выбрано","Selected"));
+        AutomationProperties.SetItemStatus(AboutTab, about ? L.T("Выбрано","Selected") : "");
+    }
+
+    private void LanguageChosen(object sender, SelectionChangedEventArgs e)
+    {
+        if (!_ready || LanguageChoice.SelectedValue is not string value) return;
+        _changeLanguage(value);
+        PaintControls();
+        ShowPage(AboutPane.Visibility == Visibility.Visible);
     }
 
     private static SolidColorBrush BrushFrom(string hex) =>
         new((Color)ColorConverter.ConvertFromString(hex));
 
-    private void AddSwatch(string name, string hex)
+    private void AddSwatch(string hex)
     {
         var dot = new Grid { Width = 25, Height = 25 };
         dot.Children.Add(new Ellipse { Fill = BrushFrom(hex) });
@@ -67,8 +82,7 @@ internal partial class WavePanel : Window
             StrokeThickness = 2, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
             StrokeLineJoin = PenLineJoin.Round
         });
-        var button = new Button { Content = dot, Tag = hex, ToolTip = name, HorizontalContentAlignment = HorizontalAlignment.Center };
-        AutomationProperties.SetName(button,name);
+        var button = new Button { Content = dot, Tag = hex, HorizontalContentAlignment = HorizontalAlignment.Center };
         button.Click += (_, _) => SetAppearance(hex,_transparency);
         Swatches.Children.Add(button);
     }
@@ -87,12 +101,18 @@ internal partial class WavePanel : Window
         TransparencySlider.Value = _transparency;
         TransparencyValue.Text = $"{_transparency}%";
         ColorCode.Text = _colorHex;
-        ColorName.Text = Palette.FirstOrDefault(c => c.Hex == _colorHex).Name ?? "Свой цвет";
-        foreach (Button button in Swatches.Children)
+        ColorName.Text = L.T("Свой цвет","Custom");
+        for (int i = 0; i < Palette.Length; i++)
         {
-            bool selected = (string)button.Tag == _colorHex;
+            var button = (Button)Swatches.Children[i];
+            var color = Palette[i];
+            string name = L.T(color.Ru,color.En);
+            button.ToolTip = name;
+            AutomationProperties.SetName(button,name);
+            bool selected = color.Hex == _colorHex;
+            if (selected) ColorName.Text = name;
             ((Grid)button.Content).Children[1].Visibility = selected ? Visibility.Visible : Visibility.Hidden;
-            AutomationProperties.SetItemStatus(button,selected ? "Выбрано" : "");
+            AutomationProperties.SetItemStatus(button,selected ? L.T("Выбрано","Selected") : "");
         }
     }
 
@@ -112,7 +132,7 @@ internal partial class WavePanel : Window
 
     private void TransparencyChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
-        if (IsInitialized) SetAppearance(_colorHex,(int)Math.Round(e.NewValue));
+        if (_ready) SetAppearance(_colorHex,(int)Math.Round(e.NewValue));
     }
 
     private void ResetAppearance(object sender, RoutedEventArgs e) => SetAppearance(DefaultColor,0);
@@ -126,7 +146,7 @@ internal partial class WavePanel : Window
         try { Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose(); }
         catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {
-            MessageBox.Show(this, $"Не удалось открыть ссылку в браузере.\n{url}", "Wave",
+            MessageBox.Show(this, L.T("Не удалось открыть ссылку в браузере.","Couldn’t open the link in your browser.") + "\n" + url, "Wave",
                 MessageBoxButton.OK, MessageBoxImage.Information);
         }
     }

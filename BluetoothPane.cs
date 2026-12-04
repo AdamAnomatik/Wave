@@ -32,7 +32,7 @@ public partial class Widget
         {
             _btFailed = true;
             _bluetooth = null;
-            if (_btTab) Report("Не удалось получить состояние Bluetooth.", ex);
+            if (_btTab) Report("Не удалось получить состояние Bluetooth.", "Couldn’t check Bluetooth status.", ex);
         }
         finally { _readingBt = false; }
         if (_btTab && !_closing) PaintBluetooth();
@@ -47,45 +47,55 @@ public partial class Widget
         HeroIcon.Symbol = "bluetooth";
         HeroCaption.Text = "Bluetooth";
         HeroName.Text = radio switch {
-            BluetoothRadioStatus.On => "Включён",
-            BluetoothRadioStatus.Off => "Выключен",
-            BluetoothRadioStatus.Unavailable => "Нет адаптера",
-            BluetoothRadioStatus.Unknown => "Устройства",
-            _ => _btFailed ? "Недоступен" : "Загрузка…"
+            BluetoothRadioStatus.On => L.T("Включён", "On"),
+            BluetoothRadioStatus.Off => L.T("Выключен", "Off"),
+            BluetoothRadioStatus.Unavailable => L.T("Нет адаптера", "No adapter"),
+            BluetoothRadioStatus.Unknown => L.T("Устройства", "Devices"),
+            _ => _btFailed ? L.T("Недоступен", "Unavailable") : L.T("Загрузка…", "Loading…")
         };
         HeroName.ToolTip = null;
         HeroSub.ToolTip = null;
-        HeroSub.Text = off ? (radio == BluetoothRadioStatus.Off ? "Включите в параметрах Windows" : "Подключите Bluetooth-адаптер") :
-            _bluetooth == null ? "" : $"Подключено устройств: {paired.Count(x => x.IsConnected)}";
+        int connected = paired.Count(x => x.IsConnected);
+        HeroSub.Text = radio switch {
+            BluetoothRadioStatus.Off => L.T("Включите в параметрах Windows", "Turn on in Windows Settings"),
+            BluetoothRadioStatus.Unavailable => L.T("Подключите Bluetooth-адаптер", "Plug in a Bluetooth adapter"),
+            null => "",
+            _ when connected == 0 => L.T("Нет подключённых устройств", "No devices connected"),
+            _ => L.T($"Подключено устройств: {connected}", connected == 1 ? "1 device connected" : $"{connected} devices connected")
+        };
         HeroSub.Visibility = HeroSub.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        BtListTitle.Text = _search ? (_scan == null ? "Найденные устройства" : "Идёт поиск…") : "Мои устройства";
+        BtListTitle.Text = _search ? (_scan == null ? L.T("Найденные устройства", "Nearby devices") : L.T("Идёт поиск…", "Scanning…")) : L.T("Мои устройства", "My devices");
         RefreshBt.Visibility = _scan != null ? Visibility.Collapsed : Visibility.Visible;
         RefreshBt.IsEnabled = !_btAction;
-        string refreshLabel = _search ? "Повторить поиск" : "Обновить список";
+        string refreshLabel = _search ? L.T("Повторить поиск", "Scan again") : L.T("Обновить список", "Refresh devices");
         RefreshBt.ToolTip = refreshLabel;
         AutomationProperties.SetName(RefreshBt, refreshLabel);
         FindIcon.Symbol = _search ? "up" : off ? "bluetooth" : "plus";
-        FindLabel.Text = _search ? "К моим устройствам" : off ? "Параметры Bluetooth" : "Новое устройство";
+        FindLabel.Text = _search ? L.T("К моим устройствам", "Back to my devices") : off ? L.T("Параметры Bluetooth", "Bluetooth settings") : L.T("Новое устройство", "Add a device");
         AutomationProperties.SetName(FindButton, FindLabel.Text);
         FindButton.IsEnabled = !_btAction;
         BtRows.IsEnabled = !_btAction;
         var devices = _search ? _discovered : paired;
-        string key = string.Join("\n", devices.Select(x => $"{x.Id}|{x.Name}|{x.Kind}|{x.IsConnected}|{x.IsPaired}")) + $"#{_search}#{_scan != null}#{radio}#{_btFailed}";
+        string key = string.Join("\n", devices.Select(x => $"{x.Id}|{x.Name}|{x.Kind}|{x.IsConnected}|{x.IsPaired}")) + $"#{_search}#{_scan != null}#{radio}#{_btFailed}#{L.IsEnglish}";
         if (_btKey == key) return;
         _btKey = key;
         Refill(BtRows, () =>
         {
-            foreach (var device in devices.OrderByDescending(x => x.IsConnected).ThenBy(x => x.Name))
+            foreach (var device in devices.OrderByDescending(x => x.IsConnected).ThenBy(x => x.DisplayName))
             {
-                string detail = device.IsConnected ? "Подключено" : device.IsPaired ? "Сопряжено" : "Доступно для сопряжения";
-                var row = Row(device.Name, detail, device.Kind, device.IsConnected ? "connected" : "connect", device.Id);
-                row.ToolTip = device.IsConnected ? $"{device.Name} · Подключено" : device.IsPaired ? $"Подключить {device.Name}" : $"Создать пару с {device.Name}";
+                string detail = device.IsConnected ? L.T("Подключено", "Connected") : device.IsPaired ? L.T("Сопряжено", "Paired") : L.T("Доступно для сопряжения", "Ready to pair");
+                string name = device.DisplayName;
+                var row = Row(name, detail, device.Kind, device.IsConnected ? "connected" : "connect", device.Id);
+                row.ToolTip = device.IsConnected ? $"{name} · {detail}" : device.IsPaired
+                    ? L.T($"Подключить {name}", $"Connect to {name}") : L.T($"Создать пару с {name}", $"Pair with {name}");
                 row.Click += async (_, _) => await ConnectDevice(device);
                 BtRows.Children.Add(row);
             }
             if (devices.Count == 0) Empty(BtRows, _search
-                ? (_scan == null ? "Устройств поблизости не найдено. Включите режим сопряжения и повторите поиск." : "Включите режим сопряжения на аксессуаре.")
-                : (_btFailed ? "Обновите список устройств." : _bluetooth == null ? "Чтение устройств…" : "Сохранённых устройств пока нет."));
+                ? (_scan == null ? L.T("Устройств поблизости не найдено. Включите режим сопряжения и повторите поиск.", "No devices found nearby. Turn on pairing mode and scan again.")
+                    : L.T("Включите режим сопряжения на аксессуаре.", "Put your accessory in pairing mode."))
+                : (_btFailed ? L.T("Обновите список устройств.", "Refresh the device list.") : _bluetooth == null
+                    ? L.T("Чтение устройств…", "Loading devices…") : L.T("Сохранённых устройств пока нет.", "No paired devices yet.")));
         });
     }
 
@@ -118,7 +128,7 @@ public partial class Widget
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { }
         catch (Exception ex)
         {
-            if (_scan == cancellation) Report("Не удалось завершить поиск Bluetooth.", ex);
+            if (_scan == cancellation) Report("Не удалось завершить поиск Bluetooth.", "Couldn’t finish scanning for devices.", ex);
         }
         finally
         {
@@ -140,20 +150,26 @@ public partial class Widget
     private async Task ConnectDevice(BluetoothAccessory device)
     {
         if (_btAction) return;
-        if (device.IsConnected) { Tell($"{device.Name} уже подключено."); return; }
+        if (device.IsConnected)
+        {
+            Tell(() => L.T($"Устройство «{device.DisplayName}» уже подключено.", $"{device.DisplayName} is already connected."));
+            return;
+        }
         _btAction = true;
         _scan?.Cancel();
         PaintBluetooth();
-        Tell(device.IsPaired ? $"Подключение к {device.Name}…" : $"Сопряжение с {device.Name}…");
+        Tell(() => device.IsPaired
+            ? L.T($"Подключение к {device.DisplayName}…", $"Connecting to {device.DisplayName}…")
+            : L.T($"Сопряжение с {device.DisplayName}…", $"Pairing with {device.DisplayName}…"));
         try
         {
             var result = await BluetoothService.ActivateAsync(device);
             if (_closing) return;
-            if (_btTab) Tell(result.Message, result.OpenSettings);
+            if (_btTab) Tell(() => result.Message, result.OpenSettings);
             await ReadBluetooth();
             if (_search && _bluetooth?.Devices.Any(x => x.Id == device.Id || (device.ContainerId.HasValue && x.ContainerId == device.ContainerId)) == true) StopSearch();
         }
-        catch (Exception ex) { if (_btTab && !_closing) Report("Не удалось подключить устройство.", ex); }
+        catch (Exception ex) { if (_btTab && !_closing) Report("Не удалось подключить устройство.", "Couldn’t connect to the device.", ex); }
         finally { _btAction = false; if (_btTab && !_closing) PaintBluetooth(); }
     }
 
@@ -161,7 +177,7 @@ public partial class Widget
     {
         bool selected = state == "selected", bt = state is "connect" or "connected";
         var row = new Button { Height = 45, Tag = id, Padding = new Thickness(5, 0, 7, 0) };
-        AutomationProperties.SetName(row, string.Join(", ", new[] { title, detail, selected ? "Выбрано" : "" }.Where(x => x.Length != 0)));
+        AutomationProperties.SetName(row, string.Join(", ", new[] { title, detail, selected ? L.T("Выбрано", "Selected") : "" }.Where(x => x.Length != 0)));
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
         grid.ColumnDefinitions.Add(new ColumnDefinition());
@@ -215,19 +231,33 @@ public partial class Widget
         if (focused != null) host.Children.OfType<Button>().FirstOrDefault(b => Equals(b.Tag, focused))?.Focus();
     }
 
-    private void ClearNotice() => Notice.Visibility = Visibility.Collapsed;
-    private void Tell(string text, bool settings = false)
+    private Func<string>? _noticeMessage;
+    private Exception? _noticeError;
+
+    private void ClearNotice()
     {
-        NoticeText.Text = text;
-        NoticeText.ToolTip = null;
+        _noticeMessage = null;
+        _noticeError = null;
+        Notice.Visibility = Visibility.Collapsed;
+    }
+
+    private void RefreshNoticeLanguage()
+    {
+        if (_noticeMessage is null) return;
+        NoticeText.Text = _noticeMessage();
+        NoticeText.ToolTip = _noticeError?.Message;
+    }
+
+    private void Tell(Func<string> message, bool settings = false, Exception? error = null)
+    {
+        _noticeMessage = message;
+        _noticeError = error;
+        RefreshNoticeLanguage();
         Notice.Visibility = Visibility.Visible;
         SettingsLink.Visibility = settings ? Visibility.Visible : Visibility.Collapsed;
     }
-    private void Report(string message, Exception ex)
-    {
-        Tell(message, true);
-        NoticeText.ToolTip = ex.Message;
-    }
+
+    private void Report(string russian, string english, Exception ex) => Tell(() => L.T(russian, english), true, ex);
     private void OpenSystem(object sender, RoutedEventArgs e) => LaunchSystem(_btTab);
     private void LaunchSystem(bool bluetooth)
     {
@@ -236,6 +266,6 @@ public partial class Widget
             if (bluetooth) BluetoothService.OpenSettings();
             else Process.Start(new ProcessStartInfo("ms-settings:sound") { UseShellExecute = true })?.Dispose();
         }
-        catch (Exception ex) { Tell("Не удалось открыть параметры Windows."); NoticeText.ToolTip = ex.Message; }
+        catch (Exception ex) { Tell(() => L.T("Не удалось открыть параметры Windows.", "Couldn’t open Windows Settings."), error: ex); }
     }
 }
