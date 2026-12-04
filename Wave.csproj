@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <Nullable>enable</Nullable>
+    <ApplicationIcon>Wave.ico</ApplicationIcon>
+    <Product>Wave</Product>
+    <Company>EmDiSoftware</Company>
+    <Authors>EmDiSoftware</Authors>
+    <Version>1.1.0</Version>
+    <PackageProjectUrl>https://adamanomatik.github.io/</PackageProjectUrl>
+    <Description>Панель звука и Bluetooth</Description>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <AssemblyName>Wave</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Resource Include="Assets/EmDiSoftware.png" />
+  </ItemGroup>
+</Project>

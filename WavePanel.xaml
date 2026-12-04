@@ -1,0 +1,109 @@
+<Window x:Class="Wave.WavePanel" x:ClassModifier="internal"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Width="322" SizeToContent="Height" WindowStyle="None" ResizeMode="NoResize"
+ ShowInTaskbar="False" AllowsTransparency="True" Background="Transparent"
+ Title="Wave — Оформление" UseLayoutRounding="True" PreviewKeyDown="KeyPressed"
+ FontFamily="Segoe UI Variable Text, Segoe UI" TextOptions.TextFormattingMode="Display">
+ <Window.Resources>
+  <Style x:Key="SmallLabel" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+   <Setter Property="Foreground" Value="#625E66"/>
+   <Setter Property="FontSize" Value="12"/>
+  </Style>
+  <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+   <Setter Property="FontSize" Value="14"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+  </Style>
+  <Style x:Key="PageButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="HorizontalContentAlignment" Value="Center"/>
+   <Setter Property="FontSize" Value="12"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="Height" Value="29"/>
+  </Style>
+  <Style x:Key="LinkButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+   <Setter Property="HorizontalContentAlignment" Value="Left"/>
+   <Setter Property="Foreground" Value="{DynamicResource Accent}"/>
+   <Setter Property="Padding" Value="5,4"/>
+   <Setter Property="FontSize" Value="12"/>
+   <Setter Property="Height" Value="28"/>
+   <Setter Property="ContentTemplate">
+    <Setter.Value><DataTemplate>
+     <TextBlock Text="{Binding}" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
+      TextDecorations="Underline" FontSize="12"/>
+    </DataTemplate></Setter.Value>
+   </Setter>
+  </Style>
+ </Window.Resources>
+ <Border Margin="9,7,9,12" CornerRadius="21" Background="#FBFAF9">
+  <Border.Effect><DropShadowEffect BlurRadius="15" ShadowDepth="3" Direction="270" Opacity=".24" Color="#29212A"/></Border.Effect>
+  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+  <StackPanel Margin="16,11,16,14">
+   <Grid Height="31" Background="Transparent" MouseLeftButtonDown="HeaderDown">
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+     <Border Width="25" Height="25" CornerRadius="8" Background="{DynamicResource AccentSoft}">
+      <Path Width="16" Height="16" Stretch="Uniform" Stroke="{DynamicResource Accent}"
+       StrokeThickness="2.6" StrokeStartLineCap="Round" StrokeEndLineCap="Round"
+       Data="M2,10.5 V13.5 M7,6 V18 M12,2.5 V21.5 M17,7 V17 M22,10 V14"/>
+     </Border>
+     <TextBlock Text="Wave" Margin="8,-1,0,0" FontSize="18" FontWeight="SemiBold"/>
+    </StackPanel>
+    <Button HorizontalAlignment="Right" Width="30" Height="28" ToolTip="Закрыть" AutomationProperties.Name="Закрыть" Click="CloseClick">
+     <Path Width="10" Height="10" Stroke="#655F65" StrokeThickness="1.5" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M1,1 L9,9 M9,1 L1,9"/>
+    </Button>
+   </Grid>
+   <Border CornerRadius="10" Background="#ECEAE8" Padding="3" Margin="0,9,0,13">
+    <UniformGrid Rows="1">
+     <Button x:Name="AppearanceTab" Content="Оформление" Style="{StaticResource PageButton}" Click="OpenAppearance"/>
+     <Button x:Name="AboutTab" Content="О программе" Style="{StaticResource PageButton}" Click="OpenAbout"/>
+    </UniformGrid>
+   </Border>
+   <StackPanel x:Name="AppearancePane">
+    <Grid><TextBlock Text="Цвет виджета" Style="{StaticResource SectionTitle}"/>
+     <TextBlock x:Name="ColorName" HorizontalAlignment="Right" Style="{StaticResource SmallLabel}"/>
+    </Grid>
+    <UniformGrid x:Name="Swatches" Rows="1" Height="41" Margin="0,4,0,3"/>
+    <Button x:Name="CustomButton" Height="32" Background="#F0EEEB" Click="ChooseCustom" Padding="10,0" AutomationProperties.Name="Выбрать другой цвет">
+     <Grid>
+      <TextBlock Text="Другой цвет…" FontSize="12" FontWeight="SemiBold"/>
+      <TextBlock x:Name="ColorCode" HorizontalAlignment="Right" Style="{StaticResource SmallLabel}" FontFamily="Consolas"/>
+     </Grid>
+    </Button>
+    <Border Height="1" Background="#E5E1DD" Margin="0,13,0,10"/>
+    <Grid><TextBlock Text="Прозрачность" Style="{StaticResource SectionTitle}"/>
+     <TextBlock x:Name="TransparencyValue" HorizontalAlignment="Right" FontWeight="SemiBold" FontSize="12"/>
+    </Grid>
+    <Slider x:Name="TransparencySlider" Margin="0,2,0,2" Minimum="0" Maximum="85" SmallChange="1"
+     LargeChange="5" TickFrequency="1" IsSnapToTickEnabled="True" AutomationProperties.Name="Прозрачность виджета, процентов"
+     ValueChanged="TransparencyChanged"/>
+    <Button Height="30" HorizontalAlignment="Left" Margin="-5,2,0,0" Content="Сбросить оформление" Style="{StaticResource LinkButton}" Click="ResetAppearance"/>
+   </StackPanel>
+   <StackPanel x:Name="AboutPane" Visibility="Collapsed">
+    <TextBlock Text="Wave" FontSize="23" FontWeight="SemiBold"/>
+    <TextBlock x:Name="VersionText" Style="{StaticResource SmallLabel}" Margin="0,1,0,0"/>
+    <Border Height="1" Background="#E5E1DD" Margin="0,12,0,8"/>
+    <Grid Height="33">
+     <TextBlock Text="Разработчик" Style="{StaticResource SmallLabel}"/>
+     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+      <Image Width="23" Height="23" Source="/Assets/EmDiSoftware.png" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+      <TextBlock x:Name="CompanyText" FontSize="13" FontWeight="SemiBold" Margin="5,0,0,0"/>
+     </StackPanel>
+    </Grid>
+    <Grid Height="31">
+     <TextBlock Text="Сайт" Style="{StaticResource SmallLabel}"/>
+     <Button HorizontalAlignment="Right" Margin="0,0,-5,0" Content="adamanomatik.github.io" Style="{StaticResource LinkButton}"
+      Tag="https://adamanomatik.github.io/" Click="OpenLink" AutomationProperties.Name="Открыть сайт разработчика"/>
+    </Grid>
+    <Border Height="1" Background="#E5E1DD" Margin="0,7,0,5"/>
+    <Grid Height="32">
+     <TextBlock Text="Поддержать" Style="{StaticResource SmallLabel}"/>
+     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,-5,0">
+      <Button Content="ЮMoney" Margin="0,0,6,0" Style="{StaticResource LinkButton}" Click="OpenLink" ToolTip="Поддержать через ЮMoney"
+       Tag="https://yoomoney.ru/quickpay/fundraise/button?billNumber=1JLKAC78M6G.260815"/>
+      <Button Content="Boosty" Style="{StaticResource LinkButton}" Click="OpenLink" ToolTip="Поддержать через Boosty" Tag="https://boosty.to/emdisoftware/donate"/>
+     </StackPanel>
+    </Grid>
+   </StackPanel>
+  </StackPanel>
+  </ScrollViewer>
+ </Border>
+</Window>
