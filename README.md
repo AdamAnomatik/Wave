@@ -31,7 +31,3 @@ dotnet publish Wave.csproj -c Release -r win-x64 --self-contained true -p:Publis
 ```
 
 [Wave on the EmDiSoftware website](https://adamanomatik.github.io/wave/)
-
-## File widget
-
-[DesktopCopy](DesktopCopy/README.md) is a separate Windows widget for copying or moving all or selected desktop files. It supports background transfers, per-file results and retrying failed items. The interface is in Russian. [Download DesktopCopy 1.1.0](https://github.com/AdamAnomatik/Wave/releases/download/desktopcopy-v1.1.0/DesktopCopy.exe)

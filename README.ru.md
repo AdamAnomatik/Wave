@@ -31,7 +31,3 @@ dotnet publish Wave.csproj -c Release -r win-x64 --self-contained true -p:Publis
 ```
 
 [Wave на сайте EmDiSoftware](https://adamanomatik.github.io/wave/)
-
-## Виджет для файлов
-
-[Копия](DesktopCopy/README.md) копирует или переносит все либо выбранные файлы с рабочего стола в указанную папку. Поддерживает автоматическую обработку в трее и повтор операций с ошибками. [Скачать DesktopCopy 1.1.0](https://github.com/AdamAnomatik/Wave/releases/download/desktopcopy-v1.1.0/DesktopCopy.exe)
