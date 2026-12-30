@@ -14,7 +14,13 @@ namespace Wave;
 internal enum BluetoothRadioStatus { On, Off, Unavailable, Unknown }
 
 internal sealed record BluetoothAccessory(
-    string Id, string Name, string Kind, bool IsPaired, bool IsConnected, Guid? ContainerId)
+    string Id,
+    string Name,
+    string Kind,
+    bool IsPaired,
+    bool IsConnected,
+    Guid? ContainerId,
+    int? BatteryPercent = null)
 {
     public string DisplayName => string.IsNullOrWhiteSpace(Name) ? L.T("Устройство Bluetooth", "Bluetooth device") : Name;
 }
@@ -33,8 +39,11 @@ internal static class BluetoothService
     private const string MajorClass = "System.Devices.Aep.Bluetooth.Cod.Major";
     private const string MinorClass = "System.Devices.Aep.Bluetooth.Cod.Minor";
     private const string Connectable = "System.Devices.Aep.Bluetooth.Le.IsConnectable";
+    private const string BatteryKey = "{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2";
+    private const string DeviceContainerKey = "System.Devices.ContainerId";
     private const DeviceInformationKind Endpoint = DeviceInformationKind.AssociationEndpoint;
     private static readonly string[] Properties = [Container, Connected, Category, MajorClass, MinorClass, Connectable];
+    private static readonly string[] BatteryProperties = [DeviceContainerKey, BatteryKey];
 
     private sealed class DiscoveryException(string russian, string english) : InvalidOperationException
     {
@@ -46,8 +55,69 @@ internal static class BluetoothService
         var radio = GetRadioAsync(ct);
         var classic = FindPairedAsync(BluetoothDevice.GetDeviceSelectorFromPairingState(true), ct);
         var le = FindPairedAsync(BluetoothLEDevice.GetDeviceSelectorFromPairingState(true), ct);
-        await Task.WhenAll(radio, classic, le);
-        return new(await radio, Summarize((await classic).Concat(await le).Where(device => device.Pairing.IsPaired)));
+        var batteries = ReadBatteryLevelsAsync(ct);
+        await Task.WhenAll(radio, classic, le, batteries);
+        var batteryMap = await batteries;
+        return new(await radio, Summarize((await classic).Concat(await le).Where(device => device.Pairing.IsPaired), batteryMap));
+    }
+
+    public static async Task<IReadOnlyDictionary<Guid, int>> ReadBatteryLevelsAsync(CancellationToken ct = default)
+    {
+        var result = new Dictionary<Guid, int>();
+        try
+        {
+            const string filter = "System.Devices.Aep.ProtocolId:=\"{E0CBF06C-CD8B-4647-BB8A-263B43F0F974}\" OR System.Devices.Aep.ProtocolId:=\"{BB7BB05E-5972-42B5-94FC-76EAA7084D49}\"";
+            var devices = await DeviceInformation.FindAllAsync(filter, BatteryProperties, DeviceInformationKind.Device).AsTask(ct);
+            foreach (var dev in devices)
+            {
+                if (!dev.Properties.TryGetValue(BatteryKey, out var rawPct) || rawPct == null)
+                    continue;
+                int pct;
+                try { pct = Convert.ToInt32(rawPct); }
+                catch { continue; }
+                if (pct is < 0 or > 100)
+                    continue;
+                if (!dev.Properties.TryGetValue(DeviceContainerKey, out var rawContainer))
+                    continue;
+                if (Guid.TryParse(rawContainer?.ToString(), out var cid) && cid != Guid.Empty)
+                    result[cid] = pct;
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Battery telemetry is optional and depends on HFP/GATT driver support.
+        }
+        return result;
+    }
+
+    public static async Task<BluetoothActionResult> SetRadioAsync(bool enable, CancellationToken ct = default)
+    {
+        try
+        {
+            var access = await Radio.RequestAccessAsync().AsTask(ct);
+            if (access != RadioAccessStatus.Allowed)
+                return new("Измените состояние Bluetooth в параметрах Windows.", "Change Bluetooth power in Windows Settings.", true);
+
+            var radios = await Radio.GetRadiosAsync().AsTask(ct);
+            var adapters = radios.Where(r => r.Kind == RadioKind.Bluetooth).ToList();
+            if (adapters.Count == 0)
+                return new("Bluetooth-адаптер не найден.", "No Bluetooth adapter found.", true);
+
+            var target = enable ? RadioState.On : RadioState.Off;
+            foreach (var adapter in adapters)
+            {
+                var status = await adapter.SetStateAsync(target).AsTask(ct);
+                if (status != RadioAccessStatus.Allowed)
+                    return new("Windows не разрешила переключить Bluetooth.", "Windows denied switching Bluetooth power.", true);
+            }
+            return enable
+                ? new("Bluetooth включён.", "Bluetooth turned on.")
+                : new("Bluetooth выключен.", "Bluetooth turned off.");
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or COMException or InvalidOperationException)
+        {
+            return new("Не удалось переключить Bluetooth. Откройте параметры Windows.", "Couldn’t switch Bluetooth. Open Windows Settings.", true);
+        }
     }
 
     private static async Task<DeviceInformationCollection> FindPairedAsync(string selector, CancellationToken ct) =>
@@ -66,7 +136,6 @@ internal static class BluetoothService
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or COMException)
         {
-            // Policy can hide the radios while association endpoints remain available.
             return BluetoothRadioStatus.Unknown;
         }
     }
@@ -77,7 +146,7 @@ internal static class BluetoothService
         ct.ThrowIfCancellationRequested();
         var radio = await GetRadioAsync(ct);
         if (radio == BluetoothRadioStatus.Off)
-            throw new DiscoveryException("Включите Bluetooth в параметрах Windows.", "Turn on Bluetooth in Windows Settings.");
+            throw new DiscoveryException("Включите Bluetooth, чтобы найти устройства.", "Turn on Bluetooth to scan for devices.");
         if (radio == BluetoothRadioStatus.Unavailable)
             throw new DiscoveryException("Windows не видит Bluetooth-адаптер.", "Windows couldn’t find a Bluetooth adapter.");
 
@@ -102,7 +171,7 @@ internal static class BluetoothService
                     change();
                     var visible = Summarize(devices.Values.Where(device => !device.Pairing.IsPaired
                         && !string.IsNullOrWhiteSpace(device.Name)
-                        && Property(device, Connectable) is not false));
+                        && Property(device, Connectable) is not false), null);
                     if (visible.SequenceEqual(latest)) return;
                     latest = visible;
                     progress?.Report(visible);
@@ -123,6 +192,7 @@ internal static class BluetoothService
                     "Windows stopped looking for devices. Try again."));
         }
 
+        using var delayCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         try
         {
             foreach (var watcher in watchers)
@@ -133,9 +203,10 @@ internal static class BluetoothService
                 watcher.Stopped += Stopped;
                 watcher.Start();
             }
-            // EnumerationCompleted may arrive before a nearby accessory starts advertising.
-            var timeout = Task.Delay(TimeSpan.FromSeconds(12), ct);
-            await await Task.WhenAny(timeout, failure.Task);
+            var timeout = Task.Delay(TimeSpan.FromSeconds(12), delayCts.Token);
+            var winner = await Task.WhenAny(timeout, failure.Task);
+            delayCts.Cancel(); // Prevent orphaned timer when failure wins early.
+            await winner;
             lock (gate)
             {
                 finished = true;
@@ -157,21 +228,21 @@ internal static class BluetoothService
         }
     }
 
-    public static async Task<BluetoothActionResult> ActivateAsync(BluetoothAccessory device)
+    public static async Task<BluetoothActionResult> ActivateAsync(BluetoothAccessory device, CancellationToken ct = default)
     {
         try
         {
-            var radio = await GetRadioAsync(default);
-            if (radio == BluetoothRadioStatus.Off) return new("Включите Bluetooth в параметрах Windows.", "Turn on Bluetooth in Windows Settings.", true);
+            var radio = await GetRadioAsync(ct);
+            if (radio == BluetoothRadioStatus.Off) return new("Включите Bluetooth для подключения.", "Turn on Bluetooth to connect.", true);
             if (radio == BluetoothRadioStatus.Unavailable) return new("Bluetooth-адаптер недоступен.", "The Bluetooth adapter is unavailable.", true);
 
-            var endpoint = await DeviceInformation.CreateFromIdAsync(device.Id, Properties, Endpoint);
+            var endpoint = await DeviceInformation.CreateFromIdAsync(device.Id, Properties, Endpoint).AsTask(ct);
             if (endpoint == null) return new("Устройство больше недоступно. Повторите поиск.", "The device is no longer available. Scan again.");
             if (!endpoint.Pairing.IsPaired)
             {
                 if (device.IsPaired) return new("Сопряжение удалено. Найдите устройство ещё раз.", "This device is no longer paired. Scan again to pair it.");
                 if (!endpoint.Pairing.CanPair) return new("Откройте параметры Windows для сопряжения.", "Open Windows Settings to pair this device.", true);
-                var result = await endpoint.Pairing.PairAsync();
+                var result = await endpoint.Pairing.PairAsync().AsTask(ct);
                 return result.Status switch
                 {
                     DevicePairingResultStatus.Paired or DevicePairingResultStatus.AlreadyPaired => new("Устройство сопряжено.", "Device paired."),
@@ -185,17 +256,21 @@ internal static class BluetoothService
             }
             if (Property(endpoint, Connected) is true) return new("Устройство подключено.", "Device connected.");
 
-            if (device.ContainerId is Guid id && await Task.Run(() => AudioService.ReconnectBluetooth(id)))
+            if (device.ContainerId is Guid id && await Task.Run(() => AudioService.ReconnectBluetooth(id), ct))
             {
                 for (int attempt = 0; attempt < 8; attempt++)
                 {
-                    await Task.Delay(750);
-                    var current = await DeviceInformation.CreateFromIdAsync(device.Id, [Connected], Endpoint);
+                    await Task.Delay(750, ct);
+                    var current = await DeviceInformation.CreateFromIdAsync(device.Id, [Connected], Endpoint).AsTask(ct);
                     if (current != null && Property(current, Connected) is true) return new("Устройство подключено.", "Device connected.");
                 }
                 return new("Устройство пока не ответило. Проверьте, что оно включено.", "The device hasn’t responded. Make sure it’s on.", true);
             }
             return new("Продолжите подключение в параметрах Windows.", "Open Windows Settings to finish connecting.", true);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or COMException or InvalidOperationException
             or ArgumentException or System.IO.IOException or System.ComponentModel.Win32Exception)
@@ -207,18 +282,31 @@ internal static class BluetoothService
     public static void OpenSettings() =>
         Process.Start(new ProcessStartInfo("ms-settings:bluetooth") { UseShellExecute = true })?.Dispose();
 
-    private static IReadOnlyList<BluetoothAccessory> Summarize(IEnumerable<DeviceInformation> endpoints) =>
+    private static IReadOnlyList<BluetoothAccessory> Summarize(
+        IEnumerable<DeviceInformation> endpoints,
+        IReadOnlyDictionary<Guid, int>? batteries) =>
         endpoints.Select(device =>
         {
             var container = Property(device, Container);
             Guid? id = Guid.TryParse(container?.ToString(), out var parsed) && parsed != Guid.Empty ? parsed : null;
-            return new BluetoothAccessory(device.Id, device.Name,
-                KindOf(device), device.Pairing.IsPaired, Property(device, Connected) is true, id);
+            int? battery = id.HasValue && batteries != null && batteries.TryGetValue(id.Value, out int pct) ? pct : null;
+            return new BluetoothAccessory(
+                device.Id,
+                device.Name,
+                KindOf(device),
+                device.Pairing.IsPaired,
+                Property(device, Connected) is true,
+                id,
+                battery);
         })
         .GroupBy(device => device.ContainerId?.ToString() ?? device.Id, StringComparer.OrdinalIgnoreCase)
         .Select(group => group.OrderBy(device => device.Kind == "other").ThenByDescending(device => device.IsConnected)
             .ThenBy(device => device.Id, StringComparer.OrdinalIgnoreCase).First()
-            with { IsConnected = group.Any(device => device.IsConnected) })
+            with
+            {
+                IsConnected = group.Any(device => device.IsConnected),
+                BatteryPercent = group.Select(device => device.BatteryPercent).FirstOrDefault(p => p.HasValue)
+            })
         .OrderByDescending(device => device.IsConnected)
         .ThenBy(device => device.Name, StringComparer.CurrentCultureIgnoreCase)
         .ThenBy(device => device.Id, StringComparer.OrdinalIgnoreCase)

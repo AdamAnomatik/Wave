@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
+    <DefaultItemExcludes>$(DefaultItemExcludes);DesktopCopy/**;tests/**;dist/**</DefaultItemExcludes>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <UseWPF>true</UseWPF>
@@ -9,13 +10,16 @@
     <Product>Wave</Product>
     <Company>EmDiSoftware</Company>
     <Authors>EmDiSoftware</Authors>
-    <Version>1.2.0</Version>
-    <PackageProjectUrl>https://adamanomatik.github.io/</PackageProjectUrl>
-    <Description>Desktop audio and Bluetooth widget for Windows</Description>
+    <Version>1.3.0</Version>
+    <PackageProjectUrl>https://adamanomatik.github.io/wave/</PackageProjectUrl>
+    <Description>Precision desktop audio and Bluetooth rotary deck widget for Windows</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>Wave</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
     <Resource Include="Assets/EmDiSoftware.png" />
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+      <_Parameter1>Wave.Tests</_Parameter1>
+    </AssemblyAttribute>
   </ItemGroup>
 </Project>

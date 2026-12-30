@@ -7,18 +7,19 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
-using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Effects;
 
 namespace Wave;
 
 public partial class Widget
 {
     private bool _btFailed;
+    private bool _syncBtToggle;
 
     private async Task ReadBluetooth()
     {
-        if (_closing || _readingBt) return;
+        if (_closing || _readingBt || _demoMode) return;
         _readingBt = true;
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(_life.Token);
         limit.CancelAfter(TimeSpan.FromSeconds(10));
@@ -43,64 +44,138 @@ public partial class Widget
         if (!_btTab) return;
         var radio = _bluetooth?.Radio;
         bool off = radio is BluetoothRadioStatus.Off or BluetoothRadioStatus.Unavailable;
+        bool radioOn = radio == BluetoothRadioStatus.On;
         var paired = _bluetooth?.Devices ?? [];
-        HeroIcon.Symbol = "bluetooth";
-        HeroCaption.Text = "Bluetooth";
-        HeroName.Text = radio switch {
-            BluetoothRadioStatus.On => L.T("Включён", "On"),
-            BluetoothRadioStatus.Off => L.T("Выключен", "Off"),
+        int connected = paired.Count(x => x.IsConnected);
+
+        BtHeroIcon.SetResourceReference(Mark.InkProperty, radioOn ? "Accent" : "MutedInk");
+        BtHeroBadge.SetResourceReference(Border.BackgroundProperty, radioOn ? "AccentSoft" : "ControlSurface");
+
+        BtHeroTitle.Text = radio switch
+        {
+            BluetoothRadioStatus.On => L.T("Bluetooth активен", "Bluetooth is on"),
+            BluetoothRadioStatus.Off => L.T("Bluetooth выключен", "Bluetooth is off"),
             BluetoothRadioStatus.Unavailable => L.T("Нет адаптера", "No adapter"),
-            BluetoothRadioStatus.Unknown => L.T("Устройства", "Devices"),
+            BluetoothRadioStatus.Unknown => L.T("Устройства Bluetooth", "Bluetooth devices"),
             _ => _btFailed ? L.T("Недоступен", "Unavailable") : L.T("Загрузка…", "Loading…")
         };
-        HeroName.ToolTip = null;
-        HeroSub.ToolTip = null;
-        int connected = paired.Count(x => x.IsConnected);
-        HeroSub.Text = radio switch {
-            BluetoothRadioStatus.Off => L.T("Включите в параметрах Windows", "Turn on in Windows Settings"),
-            BluetoothRadioStatus.Unavailable => L.T("Подключите Bluetooth-адаптер", "Plug in a Bluetooth adapter"),
+
+        BtHeroSub.Text = radio switch
+        {
+            BluetoothRadioStatus.Off => L.T("АДАПТЕР ОТКЛЮЧЁН", "ADAPTER DISABLED"),
+            BluetoothRadioStatus.Unavailable => L.T("ПОДКЛЮЧИТЕ АДАПТЕР", "PLUG IN ADAPTER"),
             null => "",
-            _ when connected == 0 => L.T("Нет подключённых устройств", "No devices connected"),
-            _ => L.T($"Подключено устройств: {connected}", connected == 1 ? "1 device connected" : $"{connected} devices connected")
+            _ when connected == 0 => L.T("НЕТ ПОДКЛЮЧЕНИЙ", "NO ACTIVE DEVICES"),
+            _ => L.T($"ПОДКЛЮЧЕНО: {connected}", connected == 1 ? "1 CONNECTED" : $"{connected} CONNECTED")
         };
-        HeroSub.Visibility = HeroSub.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
-        BtListTitle.Text = _search ? (_scan == null ? L.T("Найденные устройства", "Nearby devices") : L.T("Идёт поиск…", "Scanning…")) : L.T("Мои устройства", "My devices");
+
+        _syncBtToggle = true;
+        BtRadioToggle.IsChecked = radioOn;
+        BtRadioToggle.IsEnabled = !_btAction && radio is BluetoothRadioStatus.On or BluetoothRadioStatus.Off;
+        BtRadioToggle.Visibility = radio == BluetoothRadioStatus.Unavailable ? Visibility.Collapsed : Visibility.Visible;
+        _syncBtToggle = false;
+
+        BtListTitle.Text = _search
+            ? (_scan == null ? L.T("НАЙДЕННЫЕ УСТРОЙСТВА", "NEARBY DEVICES") : L.T("ИДЁТ ПОИСК…", "SCANNING…"))
+            : L.T("МОИ УСТРОЙСТВА", "MY DEVICES");
+
         RefreshBt.Visibility = _scan != null ? Visibility.Collapsed : Visibility.Visible;
         RefreshBt.IsEnabled = !_btAction;
         string refreshLabel = _search ? L.T("Повторить поиск", "Scan again") : L.T("Обновить список", "Refresh devices");
         RefreshBt.ToolTip = refreshLabel;
         AutomationProperties.SetName(RefreshBt, refreshLabel);
+
         FindIcon.Symbol = _search ? "up" : off ? "bluetooth" : "plus";
-        FindLabel.Text = _search ? L.T("К моим устройствам", "Back to my devices") : off ? L.T("Параметры Bluetooth", "Bluetooth settings") : L.T("Новое устройство", "Add a device");
+        FindLabel.Text = _search
+            ? L.T("К моим устройствам", "Back to my devices")
+            : off
+                ? L.T("Параметры Bluetooth", "Bluetooth settings")
+                : L.T("Найти новое устройство", "Add a device");
         AutomationProperties.SetName(FindButton, FindLabel.Text);
         FindButton.IsEnabled = !_btAction;
         BtRows.IsEnabled = !_btAction;
+
         var devices = _search ? _discovered : paired;
-        string key = string.Join("\n", devices.Select(x => $"{x.Id}|{x.Name}|{x.Kind}|{x.IsConnected}|{x.IsPaired}")) + $"#{_search}#{_scan != null}#{radio}#{_btFailed}#{L.IsEnglish}";
+        string key = string.Join("\n", devices.Select(x => $"{x.Id}|{x.Name}|{x.Kind}|{x.IsConnected}|{x.IsPaired}|{x.BatteryPercent}"))
+            + $"#{_search}#{_scan != null}#{radio}#{_btFailed}#{L.IsEnglish}#{_prefs.IsDarkTheme}#{_prefs.ColorHex}";
         if (_btKey == key) return;
         _btKey = key;
+
         Refill(BtRows, () =>
         {
             foreach (var device in devices.OrderByDescending(x => x.IsConnected).ThenBy(x => x.DisplayName))
             {
-                string detail = device.IsConnected ? L.T("Подключено", "Connected") : device.IsPaired ? L.T("Сопряжено", "Paired") : L.T("Доступно для сопряжения", "Ready to pair");
+                string detail = device.IsConnected
+                    ? L.T("Подключено", "Connected")
+                    : device.IsPaired
+                        ? L.T("Сопряжено · нажмите для подключения", "Paired · click to connect")
+                        : L.T("Доступно для сопряжения", "Ready to pair");
                 string name = device.DisplayName;
-                var row = Row(name, detail, device.Kind, device.IsConnected ? "connected" : "connect", device.Id);
-                row.ToolTip = device.IsConnected ? $"{name} · {detail}" : device.IsPaired
-                    ? L.T($"Подключить {name}", $"Connect to {name}") : L.T($"Создать пару с {name}", $"Pair with {name}");
-                row.Click += async (_, _) => await ConnectDevice(device);
+                var row = Row(name, detail, device.Kind, device.IsConnected ? "connected" : "connect", device.Id, device.IsConnected ? device.BatteryPercent : null);
+                row.ToolTip = device.IsConnected
+                    ? $"{name} · {detail}"
+                    : device.IsPaired
+                        ? L.T($"Подключить {name}", $"Connect to {name}")
+                        : L.T($"Создать пару с {name}", $"Pair with {name}");
+                row.Click += async (_, _) => await SafeRun(() => ConnectDevice(device));
                 BtRows.Children.Add(row);
             }
-            if (devices.Count == 0) Empty(BtRows, _search
-                ? (_scan == null ? L.T("Устройств поблизости не найдено. Включите режим сопряжения и повторите поиск.", "No devices found nearby. Turn on pairing mode and scan again.")
-                    : L.T("Включите режим сопряжения на аксессуаре.", "Put your accessory in pairing mode."))
-                : (_btFailed ? L.T("Обновите список устройств.", "Refresh the device list.") : _bluetooth == null
-                    ? L.T("Чтение устройств…", "Loading devices…") : L.T("Сохранённых устройств пока нет.", "No paired devices yet.")));
+            if (devices.Count == 0)
+            {
+                Empty(BtRows, _search
+                    ? (_scan == null
+                        ? L.T("Устройств поблизости не найдено. Включите режим сопряжения и повторите поиск.", "No devices found nearby. Turn on pairing mode and scan again.")
+                        : L.T("Включите режим сопряжения на аксессуаре.", "Put your accessory in pairing mode."))
+                    : (_btFailed
+                        ? L.T("Обновите список устройств.", "Refresh the device list.")
+                        : _bluetooth == null
+                            ? L.T("Чтение устройств…", "Loading devices…")
+                            : L.T("Сохранённых устройств пока нет.", "No paired devices yet.")));
+            }
         });
+    }
+
+    private async void BtRadioToggleClick(object sender, RoutedEventArgs e)
+    {
+        if (_syncBtToggle || _btAction) return;
+        bool wantOn = BtRadioToggle.IsChecked == true;
+        if (_demoMode)
+        {
+            if (_bluetooth != null)
+            {
+                _bluetooth = _bluetooth with { Radio = wantOn ? BluetoothRadioStatus.On : BluetoothRadioStatus.Off };
+                _btKey = null;
+                PaintBluetooth();
+            }
+            return;
+        }
+        _btAction = true;
+        StopSearch();
+        PaintBluetooth();
+        Tell(() => wantOn ? L.T("Включение Bluetooth…", "Turning Bluetooth on…") : L.T("Выключение Bluetooth…", "Turning Bluetooth off…"));
+        try
+        {
+            var result = await BluetoothService.SetRadioAsync(wantOn, _life.Token);
+            if (_closing) return;
+            if (_btTab) Tell(() => result.Message, result.OpenSettings);
+            await Task.Delay(350, _life.Token);
+            await ReadBluetooth();
+        }
+        catch (OperationCanceledException) when (_closing) { }
+        catch (Exception ex)
+        {
+            if (_btTab && !_closing) Report("Не удалось переключить Bluetooth.", "Couldn’t switch Bluetooth.", ex);
+        }
+        finally
+        {
+            _btAction = false;
+            if (_btTab && !_closing) PaintBluetooth();
+        }
     }
 
     private async void SearchClick(object sender, RoutedEventArgs e)
     {
+        if (_demoMode) return;
         if (_search) { StopSearch(); ClearNotice(); PaintBluetooth(); return; }
         if (_bluetooth?.Radio is BluetoothRadioStatus.Off or BluetoothRadioStatus.Unavailable) { LaunchSystem(true); return; }
         await StartSearch();
@@ -143,82 +218,165 @@ public partial class Widget
         _search = false;
         var scan = _scan;
         _scan = null;
-        scan?.Cancel();
+        try { scan?.Cancel(); } catch (ObjectDisposedException) { }
         _discovered = [];
     }
 
     private async Task ConnectDevice(BluetoothAccessory device)
     {
         if (_btAction) return;
+        if (_demoMode)
+        {
+            if (_bluetooth != null)
+            {
+                var updated = _bluetooth.Devices.Select(d => d.Id == device.Id ? d with { IsConnected = !d.IsConnected } : d).ToArray();
+                _bluetooth = _bluetooth with { Devices = updated };
+                _btKey = null;
+                PaintBluetooth();
+            }
+            return;
+        }
         if (device.IsConnected)
         {
             Tell(() => L.T($"Устройство «{device.DisplayName}» уже подключено.", $"{device.DisplayName} is already connected."));
             return;
         }
         _btAction = true;
-        _scan?.Cancel();
+        StopSearch();
         PaintBluetooth();
         Tell(() => device.IsPaired
             ? L.T($"Подключение к {device.DisplayName}…", $"Connecting to {device.DisplayName}…")
             : L.T($"Сопряжение с {device.DisplayName}…", $"Pairing with {device.DisplayName}…"));
         try
         {
-            var result = await BluetoothService.ActivateAsync(device);
+            var result = await BluetoothService.ActivateAsync(device, _life.Token);
             if (_closing) return;
             if (_btTab) Tell(() => result.Message, result.OpenSettings);
             await ReadBluetooth();
-            if (_search && _bluetooth?.Devices.Any(x => x.Id == device.Id || (device.ContainerId.HasValue && x.ContainerId == device.ContainerId)) == true) StopSearch();
+            if (_search && _bluetooth?.Devices.Any(x => x.Id == device.Id || (device.ContainerId.HasValue && x.ContainerId == device.ContainerId)) == true)
+                StopSearch();
         }
-        catch (Exception ex) { if (_btTab && !_closing) Report("Не удалось подключить устройство.", "Couldn’t connect to the device.", ex); }
-        finally { _btAction = false; if (_btTab && !_closing) PaintBluetooth(); }
+        catch (OperationCanceledException) when (_closing) { }
+        catch (Exception ex)
+        {
+            if (_btTab && !_closing) Report("Не удалось подключить устройство.", "Couldn’t connect to the device.", ex);
+        }
+        finally
+        {
+            _btAction = false;
+            if (_btTab && !_closing) PaintBluetooth();
+        }
     }
 
-    private static Button Row(string title, string detail, string kind, string state, string id)
+    private static Button Row(string title, string detail, string kind, string state, string id, int? batteryPercent)
     {
-        bool selected = state == "selected", bt = state is "connect" or "connected";
-        var row = new Button { Height = 45, Tag = id, Padding = new Thickness(5, 0, 7, 0) };
-        AutomationProperties.SetName(row, string.Join(", ", new[] { title, detail, selected ? L.T("Выбрано", "Selected") : "" }.Where(x => x.Length != 0)));
+        bool selected = state == "selected";
+        bool connected = state == "connected";
+        bool active = selected || connected;
+
+        var row = new Button
+        {
+            Height = 46,
+            Tag = id,
+            Padding = new Thickness(8, 0, 10, 0),
+            Margin = new Thickness(0, 0, 0, 5),
+            BorderThickness = new Thickness(1)
+        };
+        if (active)
+        {
+            row.SetResourceReference(BackgroundProperty, "CardSurface");
+            row.SetResourceReference(BorderBrushProperty, selected ? "AccentBorder" : "BorderSubtle");
+        }
+        else
+        {
+            row.Background = Brushes.Transparent;
+            row.SetResourceReference(BorderBrushProperty, "BorderSubtle");
+        }
+
+        string statusText = selected ? L.T("Выбрано", "Selected") : connected ? L.T("Подключено", "Connected") : "";
+        AutomationProperties.SetName(row, string.Join(", ", new[] { title, detail, batteryPercent.HasValue ? $"{batteryPercent}%" : "", statusText }.Where(x => x.Length != 0)));
+
         var grid = new Grid();
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
-        grid.ColumnDefinitions.Add(new ColumnDefinition());
-        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(23) });
-        var icon = new Mark { Width = 18, Height = 18, Symbol = kind };
-        icon.SetResourceReference(Mark.InkProperty, bt || selected ? "Accent" : "MutedInk");
-        var badge = new Border { Width = 32, Height = 32, CornerRadius = new CornerRadius(10), Child = icon };
-        badge.SetResourceReference(Border.BackgroundProperty, bt || selected ? "AccentSoft" : "ControlSurface");
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(30) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(18) });
+
+        var icon = new Mark { Width = 15, Height = 15, Symbol = kind };
+        icon.SetResourceReference(Mark.InkProperty, active ? "Accent" : "MutedInk");
+        var badge = new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(9), Child = icon };
+        badge.SetResourceReference(Border.BackgroundProperty, active ? "AccentSoft" : "ControlSurface");
         grid.Children.Add(badge);
-        var labels = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10,0,6,0) };
-        Grid.SetColumn(labels,1);
-        labels.Children.Add(new TextBlock { Text = title, FontSize = 13, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+
+        var labels = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 6, 0) };
+        Grid.SetColumn(labels, 1);
+        labels.Children.Add(new TextBlock { Text = title, FontSize = 12.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
         if (detail.Length > 0)
         {
-            var subtitle = new TextBlock { Text = detail, FontSize = 11, TextTrimming = TextTrimming.CharacterEllipsis };
+            var subtitle = new TextBlock { Text = detail, FontSize = 10.5, TextTrimming = TextTrimming.CharacterEllipsis };
             subtitle.SetResourceReference(TextBlock.ForegroundProperty, "MutedInk");
             labels.Children.Add(subtitle);
         }
         grid.Children.Add(labels);
-        FrameworkElement hint;
+
+        if (batteryPercent.HasValue)
+        {
+            var batText = new TextBlock
+            {
+                Text = $"{batteryPercent.Value}%",
+                FontFamily = new FontFamily("Cascadia Mono, Consolas"),
+                FontSize = 10,
+                FontWeight = FontWeights.SemiBold
+            };
+            batText.SetResourceReference(TextBlock.ForegroundProperty, connected ? "Success" : "MutedInk");
+            var batPill = new Border
+            {
+                CornerRadius = new CornerRadius(6),
+                Padding = new Thickness(6, 2, 6, 2),
+                Margin = new Thickness(0, 0, 8, 0),
+                VerticalAlignment = VerticalAlignment.Center,
+                Child = batText
+            };
+            batPill.SetResourceReference(Border.BackgroundProperty, connected ? "SuccessSoft" : "ControlSurface");
+            Grid.SetColumn(batPill, 2);
+            grid.Children.Add(batPill);
+        }
+
+        // Hardware LED indicator dot
+        var led = new Border
+        {
+            Width = 8,
+            Height = 8,
+            CornerRadius = new CornerRadius(4),
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Center
+        };
         if (selected)
         {
-            hint = new Border { Width = 17, Height = 17, CornerRadius = new CornerRadius(9), Child = new Mark { Width = 11, Height = 11, Symbol = "check", Ink = Brushes.White } };
-            hint.SetResourceReference(Border.BackgroundProperty, "Accent");
+            led.SetResourceReference(Border.BackgroundProperty, "AccentFill");
+            if (Application.Current?.Resources["AccentFill"] is SolidColorBrush ab)
+                led.Effect = new DropShadowEffect { Color = ab.Color, BlurRadius = 8, ShadowDepth = 0, Opacity = 0.85 };
         }
-        else if (state == "connected")
-            hint = new Border { Width = 7, Height = 7, CornerRadius = new CornerRadius(4), Background = Brushes.SeaGreen };
+        else if (connected)
+        {
+            led.SetResourceReference(Border.BackgroundProperty, "Success");
+            if (Application.Current?.Resources["Success"] is SolidColorBrush sb)
+                led.Effect = new DropShadowEffect { Color = sb.Color, BlurRadius = 7, ShadowDepth = 0, Opacity = 0.8 };
+        }
         else
         {
-            hint = new Mark { Symbol = "right", Width = 12, Height = 12, Visibility = bt ? Visibility.Visible : Visibility.Hidden };
-            hint.SetResourceReference(Mark.InkProperty, "MutedInk");
+            led.SetResourceReference(Border.BackgroundProperty, "TrackSurface");
         }
-        Grid.SetColumn(hint,2);
-        grid.Children.Add(hint);
+        Grid.SetColumn(led, 3);
+        grid.Children.Add(led);
+
         row.Content = grid;
         return row;
     }
 
     private static void Empty(StackPanel host, string message)
     {
-        var label = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(5,5,8,7) };
+        var label = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, FontSize = 11.5, Margin = new Thickness(4, 6, 6, 8) };
         label.SetResourceReference(TextBlock.ForegroundProperty, "MutedInk");
         host.Children.Add(label);
     }
@@ -228,7 +386,8 @@ public partial class Widget
         var focused = host.Children.OfType<Button>().FirstOrDefault(b => b.IsKeyboardFocusWithin)?.Tag;
         host.Children.Clear();
         populate();
-        if (focused != null) host.Children.OfType<Button>().FirstOrDefault(b => Equals(b.Tag, focused))?.Focus();
+        if (focused != null)
+            host.Children.OfType<Button>().FirstOrDefault(b => Equals(b.Tag, focused))?.Focus();
     }
 
     private Func<string>? _noticeMessage;
@@ -259,6 +418,7 @@ public partial class Widget
 
     private void Report(string russian, string english, Exception ex) => Tell(() => L.T(russian, english), true, ex);
     private void OpenSystem(object sender, RoutedEventArgs e) => LaunchSystem(_btTab);
+
     private void LaunchSystem(bool bluetooth)
     {
         try
