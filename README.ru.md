@@ -1,33 +1,58 @@
 # Wave
 
-[![Последний релиз](https://img.shields.io/github/v/release/AdamAnomatik/Wave?label=Release)](https://github.com/AdamAnomatik/Wave/releases/latest)
-[![Скачивания](https://img.shields.io/github/downloads/AdamAnomatik/Wave/total?label=Downloads)](https://github.com/AdamAnomatik/Wave/releases)
-[![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4)](https://github.com/AdamAnomatik/Wave/releases/tag/v1.3.0)
+[![Latest Release](https://img.shields.io/github/v/release/AdamAnomatik/Wave?label=Последняя%20версия)](https://github.com/AdamAnomatik/Wave/releases/latest)
+[![Downloads](https://img.shields.io/github/downloads/AdamAnomatik/Wave/total?label=Загрузки)](https://github.com/AdamAnomatik/Wave/releases)
+[![Windows](https://img.shields.io/badge/Платформа-Windows-0078D4)](https://github.com/AdamAnomatik/Wave/releases/latest)
 
 [English](README.md) · **Русский**
 
-Wave — компактный Hi-Fi виджет для рабочего стола Windows в дизайне **«Акустический диск»**. Переключайте звук между наушниками, колонками и монитором в один клик, точно регулируйте громкость поворотным энкодером, следите за зарядом Bluetooth-устройств и управляйте адаптером Bluetooth прямо с рабочего стола.
+<p align="center">
+  <img src="Assets/wave-ru.png" alt="Wave — виджет громкости, звука и Bluetooth для Windows" width="100%">
+</p>
 
-[**Скачать Wave.exe · v1.3.0**](https://github.com/AdamAnomatik/Wave/releases/download/v1.3.0/Wave.exe)
+Wave — стильный виджет для рабочего стола Windows: поворотный регулятор громкости, быстрое переключение между наушниками и колонками и управление Bluetooth в один клик — без походов в настройки Windows.
 
-Для Windows 11 x64 и Windows 10 x64 со сборки 19041. Сохраните EXE в удобной папке и запустите двойным щелчком. Среда .NET уже включена. [Контрольная сумма SHA-256](https://github.com/AdamAnomatik/Wave/releases/download/v1.3.0/Wave.exe.sha256)
+## Возможности
 
-![Виджет Wave 1.3.0 с русским интерфейсом](Assets/wave-ru.png)
+- Удобный поворотный регулятор громкости — крутите мышью или колёсиком, а нажатие в центр мгновенно отключает звук.
+- Переключение между наушниками, колонками и монитором в один клик.
+- Включение и выключение Bluetooth прямо в виджете, быстрое подключение сохранённых устройств и поиск новых.
+- Показывает заряд батареи подключённых Bluetooth-наушников, мышек и других аксессуаров.
+- Сворачивается в аккуратную мини-полоску, чтобы не занимать место — громкость всё равно можно менять колёсиком мыши.
+- Светлая и тёмная темы, выбор акцентного цвета, настройка прозрачности и автозапуск с Windows.
+- Русский и английский интерфейс.
+- Всего один файл — без установки, без аккаунтов и полностью бесплатно.
 
-## Как пользоваться
+## Скачать
 
-- **Акустический диск (`OUT`).** Крутите поворотный регулятор мышкой, колёсиком прокрутки или кнопками `−10` / `+10`. Нажмите в центр диска, чтобы выключить или включить звук (Mute). Клик по устройству мгновенно переключает выход Windows для системы, мультимедиа и связи (Discord, Telegram, звонки). Громкость и смена устройств синхронизируются с Windows в реальном времени.
-- **Bluetooth (`BT`).** Включайте и выключайте Bluetooth тумблером прямо в виджете, просматривайте заряд батареи наушников и мыши, подключайте сохранённые аксессуары в один клик или ищите новые по кнопке **Найти новое устройство**.
-- **Компактная полоска.** Нажмите `−`, чтобы свернуть виджет в узкую полоску с кнопкой Mute, названием устройства и шкалой громкости. Колёсико мыши над полоской сразу регулирует громкость без разворачивания.
-- **Тёмная и светлая тема, автозапуск.** В **••• → Оформление** переключайте тёмную и светлую тему, выбирайте акцентный цвет, прозрачность (0%–85%), включайте **Запускать с Windows** и выбирайте язык. Настройки хранятся в `%LOCALAPPDATA%\Wave\settings.json`.
+Последняя версия доступна в разделе Releases.
 
-## Сборка и тесты
+➡️ [Скачать последнюю версию Wave](https://github.com/AdamAnomatik/Wave/releases/latest)
 
-На Windows с .NET 10 SDK:
+[Посмотреть все версии](https://github.com/AdamAnomatik/Wave/releases) · [Страница на сайте](https://adamanomatik.github.io/wave/)
 
-```powershell
-dotnet test tests/Wave.Tests/Wave.Tests.csproj -c Release
-dotnet publish Wave.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist/win-x64
-```
+### Что скачать
 
-[Wave на сайте EmDiSoftware](https://adamanomatik.github.io/wave/)
+- `Wave.exe` — готовая программа (установка не требуется).
+- `Wave.exe.sha256` — файл для дополнительной проверки целостности.
+
+## Системные требования
+
+- Windows 10 или Windows 11 (64-разрядная).
+- Всё необходимое уже внутри — ничего дополнительно скачивать и ставить не нужно.
+
+## Установка
+
+1. Скачайте файл `Wave.exe` из раздела Releases.
+2. Сохраните его в любую удобную папку.
+3. Запустите двойным кликом — готово! При желании включите **Запускать с Windows** в меню виджета.
+
+## Обратная связь
+
+Нашли ошибку или есть идея, что улучшить?
+
+➡️ [Написать нам](https://github.com/AdamAnomatik/Wave/issues/new)
+
+![Language](https://img.shields.io/badge/Language-C%23-512BD4?logo=csharp&logoColor=white)
+![Framework](https://img.shields.io/badge/Framework-.NET-512BD4?logo=dotnet&logoColor=white)
+![UI](https://img.shields.io/badge/UI-WPF-0078D4)
