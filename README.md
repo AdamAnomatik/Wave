@@ -1,33 +1,58 @@
 # Wave
 
-[![Latest release](https://img.shields.io/github/v/release/AdamAnomatik/Wave?label=Latest%20release)](https://github.com/AdamAnomatik/Wave/releases/latest)
+[![Latest Release](https://img.shields.io/github/v/release/AdamAnomatik/Wave?label=Latest%20Release)](https://github.com/AdamAnomatik/Wave/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/AdamAnomatik/Wave/total?label=Downloads)](https://github.com/AdamAnomatik/Wave/releases)
-[![Windows x64](https://img.shields.io/badge/Windows-x64-0078D4)](https://github.com/AdamAnomatik/Wave/releases/tag/v1.3.0)
+[![Windows](https://img.shields.io/badge/Platform-Windows-0078D4)](https://github.com/AdamAnomatik/Wave/releases/latest)
 
 **English** · [Русский](README.ru.md)
 
-Wave is a precision desktop audio & Bluetooth widget for Windows in a **Hi-Fi Rotary Deck** design. Switch between headphones, speakers, and monitors in one click, dial in volume smoothly, monitor Bluetooth battery levels, and toggle your Bluetooth adapter straight from your desktop.
+<p align="center">
+  <img src="Assets/wave-en.png" alt="Wave — desktop volume dial and Bluetooth widget for Windows" width="100%">
+</p>
 
-[**Download Wave.exe · v1.3.0**](https://github.com/AdamAnomatik/Wave/releases/download/v1.3.0/Wave.exe)
+Wave is a stylish desktop widget for Windows that puts your volume knob, headphones/speakers switcher, and Bluetooth devices right at your fingertips — no more digging into Windows settings.
 
-For Windows 11 x64 or Windows 10 x64 (build 19041 or later). Save the EXE wherever you want to keep it and double-click to run. The .NET runtime is included. [SHA-256 checksum](https://github.com/AdamAnomatik/Wave/releases/download/v1.3.0/Wave.exe.sha256)
+## Features
 
-![Wave 1.3.0 desktop widget in English](Assets/wave-en.png)
+- Smooth rotary volume dial — turn it with your mouse or scroll wheel, or click the center to mute in an instant.
+- Switch between headphones, speakers, and monitors in one click.
+- Turn Bluetooth on or off straight from the widget, reconnect paired devices, or add new ones nearby.
+- See live battery levels for your connected Bluetooth headphones, mice, and accessories.
+- Fold the widget into a tiny mini-bar when you want more screen space — you can still adjust volume with the scroll wheel without expanding it.
+- Light and dark themes, custom accent colors, adjustable transparency, and optional launch with Windows.
+- English and Russian interface.
+- Single portable file — no installation, no account, completely free.
 
-## Everyday controls
+## Download
 
-- **Precision Rotary Deck (`OUT`).** Turn the calibrated rotary dial by dragging, scrolling the mouse wheel, or clicking `−10` / `+10`. Tap the center of the dial to mute. Click any channel row to switch Windows default playback across Console, Multimedia, and Communications roles. Volume and device changes from Windows or keyboard media keys sync instantaneously via Core Audio events.
-- **Bluetooth Deck (`BT`).** Toggle Bluetooth power on/off right in the widget, see live battery percentages for connected headsets and mice, click a paired accessory to reconnect, or click **Add a device** to scan and pair nearby gear.
-- **Compact Mini Bar.** Fold Wave into a sleek 274px bar showing the active output, quick mute button, and volume level meter. Scroll the mouse wheel over the compact bar to adjust volume without expanding.
-- **Dark & Light Themes, Autostart.** Open **••• → Appearance** to switch between Dark and Light themes, choose an accent color or custom hex, set transparency (0%–85%), toggle **Launch with Windows**, and switch between Русский, English, or Windows default. Preferences are saved in `%LOCALAPPDATA%\Wave\settings.json`.
+The latest version is available in Releases.
 
-## Build & Test
+➡️ [Download the latest Wave version](https://github.com/AdamAnomatik/Wave/releases/latest)
 
-On Windows with the .NET 10 SDK:
+[View all versions](https://github.com/AdamAnomatik/Wave/releases) · [App website](https://adamanomatik.github.io/wave/)
 
-```powershell
-dotnet test tests/Wave.Tests/Wave.Tests.csproj -c Release
-dotnet publish Wave.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=none -o dist/win-x64
-```
+### What to download
 
-[Wave on the EmDiSoftware website](https://adamanomatik.github.io/wave/)
+- `Wave.exe` — ready-to-run program (no installation needed).
+- `Wave.exe.sha256` — optional verification file.
+
+## System requirements
+
+- Windows 10 or Windows 11 (64-bit).
+- Everything needed is already included — nothing extra to download or install.
+
+## Installation
+
+1. Download `Wave.exe` from Releases.
+2. Put it in any folder you like.
+3. Double-click to start — that's it! Turn on **Launch with Windows** in the menu if you want it ready every time you start your PC.
+
+## Feedback
+
+Found a problem or have an idea?
+
+➡️ [Create an issue](https://github.com/AdamAnomatik/Wave/issues/new)
+
+![Language](https://img.shields.io/badge/Language-C%23-512BD4?logo=csharp&logoColor=white)
+![Framework](https://img.shields.io/badge/Framework-.NET-512BD4?logo=dotnet&logoColor=white)
+![UI](https://img.shields.io/badge/UI-WPF-0078D4)
